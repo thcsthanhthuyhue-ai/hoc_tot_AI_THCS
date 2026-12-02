@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2185b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Học tốt AI">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Học tốt AI THCS</title>
+<meta name="description" content="Tạo thẻ tương tác và câu hỏi để hỗ trợ học trí tuệ nhân tạo cấp THCS – Trường THCS Thanh Thủy, TP Huế">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/the-ai.css">
+</head>
+<body>
+<header class="app">
+  <div class="brand"><div class="logo">AI<br>🌸</div><div><h1 id="hdTitle">HỌC TỐT AI THCS</h1><p id="hdSub"></p></div></div>
+  <div class="tools">
+    <button id="btnHome">🏠</button><button id="btnPractice">📝</button><button id="btnTest">🧪</button>
+    <button id="btnHelp">❓</button><button id="btnAdmin">🔐</button><button id="hdVisits">👁 …</button><button id="btnMute">🔊</button>
+    <select id="hdLang" class="langsel" aria-label="Ngôn ngữ / Language / Langue"><option value="vi">🇻🇳 Tiếng Việt</option><option value="en">🇬🇧 English</option><option value="fr">🇫🇷 Français</option></select>
+  </div>
+</header>
+<main id="home"></main>
+<section id="labView" hidden=""><div class="labbar"><button id="labBack">◀ 🏠</button><h2 id="labTitle"></h2></div><iframe id="labFrame" title="Kiến thức – Hướng dẫn"></iframe></section>
+<footer class="credit" id="banQuyen">
+  <b>Đề tài: Tạo thẻ tương tác và câu hỏi để hỗ trợ học trí tuệ nhân tạo cấp THCS</b><br>
+  © 2026 Bản quyền thuộc nhóm tác giả <b>Võ Khôi Nguyên</b> (lớp 9/7) &amp; <b>Phan Văn Hậu</b> (lớp 9/12)<br>
+  <span class="cr">Bảo trợ khoa học: <b>ThS. Nguyễn Văn Cần</b></span><br>
+  Trường THCS Thanh Thủy – Thành phố Huế
+</footer>
+<div id="bootMsg" style="text-align:center;padding:40px;color:#880e4f;font-weight:700">⏳ Đang tải phần mềm Thẻ tương tác AI…</div>
+
+<!-- Nạp phần mềm: thư viện → cấu hình → các chương (theo js/danh-sach-chuong.js) → giao diện -->
+<script src="js/cau-hinh.js"></script>
+<script src="js/danh-sach-chuong.js"></script>
+<script>
+(function () {
+  var V = '?v=20261203h5'; // đổi số này khi cập nhật để máy học sinh tải bản mới
+  var core = ['js/ma-the.js', 'js/thu-vien.js', 'js/tim-kiem.js', 'js/huong-dan.js', 'js/tro-choi.js', 'js/hinh-ai.js', 'js/khoi.js', 'js/danh-sach-truong.js'];
+  var chap = (window.DS_CHUONG || []).map(function (d) { return d + '/du-lieu.js'; });
+  var app = ['js/de-giao-vien.js', 'js/lop-tuong-tac.js', 'js/ma-du-thi.js', 'js/thanh-pho.js', 'js/ung-dung.js', 'js/tai-khoan.js', 'js/truong-hoc.js', 'js/the-tuong-tac.js', 'js/trang-chu.js'];
+  var list = core.concat(chap, app), i = 0;
+  function next() {
+    if (i >= list.length) {
+      var go = function () { var m = document.getElementById('bootMsg'); if (m) m.remove(); window.khoiDong(); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+      return;
+    }
+    var src = list[i++], el = document.createElement('script');
+    el.src = src + V; el.onload = function () {
+      /* một thư mục có thể khai báo thêm file cần nạp: window.NAP_THEM = ['lop6/cau-hoi-bai1.js', …] */
+      if (window.NAP_THEM && window.NAP_THEM.length) { list.splice.apply(list, [i, 0].concat(window.NAP_THEM)); window.NAP_THEM = null; }
+      next();
+    };
+    el.onerror = function () { var m = document.getElementById('bootMsg'); if (m) m.innerHTML += '<br>⚠️ Không tải được file <code>' + src + '</code>'; next(); };
+    document.body.appendChild(el);
+  }
+  next();
+})();
+</script>
+</body>
+</html>
