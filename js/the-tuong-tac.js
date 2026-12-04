@@ -7,14 +7,35 @@
         máy quét chỉ nhận thẻ của thí sinh CÒN THI – thẻ của em đã bị loại có giơ lên máy cũng không nhận;
         theo dõi mỗi em đúng mấy câu; cứu trợ; bảng vinh danh các em trả lời đúng nhiều câu nhất.
      📋 KIỂM TRA – LUYỆN TẬP BẰNG THẺ: câu nhiều lựa chọn (A–D), câu đúng sai (A = Đúng, B = Sai),
-        câu trả lời ngắn một chữ số (quét 2 lượt theo bảng mã chữ số).
+        câu trả lời ngắn tối đa 4 kí tự 0–9 , - (mỗi kí tự quét 2 lượt theo bảng mã: lượt 1 hàng, lượt 2 cột).
    Mã thẻ: 3000 thẻ khác nhau (js/ma-the.js) – một hội trường đến 3000 học sinh.
    ===================================================================== */
 const LS_THE = 'HTAI_THCS_theSession', LS_RCV = 'HTAI_THCS_rcvSession';
-const TF7991 = [0, 0.1, 0.25, 0.5, 1]; // điểm câu đúng sai theo số ý đúng (CV 7991)
-const SO_NHOM = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9]]; // bảng mã chữ số: lượt 1 chọn hàng (A, B, C), lượt 2 chọn cột (A–D)
-const maChuSo = d => ['ABC'[Math.floor(d / 4)], 'ABCD'[d % 4]];
-const chuSoTu = (a, b) => { const r = 'ABC'.indexOf(a), c = 'ABCD'.indexOf(b); if (r < 0 || c < 0) return null; const v = r * 4 + c; return v <= 9 ? v : null; };
+/* QUY ƯỚC CHẤM BẰNG THẺ
+   – Nhiều lựa chọn: 1 lượt quét, đúng 0,25 điểm.
+   – Đúng sai: 4 ý a, b, c, d = 4 lượt quét (A = Đúng, B = Sai); 1 ý đúng 0,0625 – 2 ý 0,125 – 3 ý 0,25 – 4 ý 0,5 điểm.
+   – Trả lời ngắn: tối đa 4 kí tự (0–9, dấu phẩy, dấu trừ); mỗi kí tự 2 lượt (lượt 1 chọn HÀNG A/B/C, lượt 2 chọn CỘT A–D);
+     đúng toàn bộ kí tự 0,25 điểm, sai một kí tự 0 điểm. Ví dụ 1,5 → A B / C C / B B (6 lượt). */
+const DIEM_THE = { mc: 0.25, tf: [0, 0.0625, 0.125, 0.25, 0.5], sa: 0.25 };
+const SO_NHOM = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, ',', '-']]; // bảng mã kí tự: lượt 1 chọn hàng (A, B, C), lượt 2 chọn cột (A–D)
+const KI_TU_THE = '0123456789,-';
+const maKiTu = ch => { const v = KI_TU_THE.indexOf(ch); return v < 0 ? null : ['ABC'[v >> 2], 'ABCD'[v & 3]]; };
+const kiTuTu = (a, b) => { const r = 'ABC'.indexOf(a), c = 'ABCD'.indexOf(b); return r < 0 || c < 0 ? null : KI_TU_THE[r * 4 + c]; };
+const dapAnTL = a => String(a == null ? '' : a).replace(/\s+/g, '').replace(/\./g, ',').replace(/[−–]/g, '-');
+const hopLeTL = a => /^-?[0-9,]{1,4}$/.test(a);
+/* chấm một câu từ các lượt quét: keys = đáp án từng lượt, got = chữ học sinh giơ ở từng lượt */
+function chamCauThe(p, keys, got) {
+  if (p === 'tf') { const dung = got.filter((g, j) => g && g === keys[j]).length; return { pts: DIEM_THE.tf[dung], max: DIEM_THE.tf[4], hien: got.map(g => g === 'A' ? 'Đ' : g === 'B' ? 'S' : '–').join(''), dung, sai: keys.length - dung }; }
+  if (p === 'sa') {
+    const ch = []; for (let i = 0; i < keys.length; i += 2) ch.push(!got[i] && !got[i + 1] ? '_' : kiTuTu(got[i], got[i + 1]) || '?');
+    let da = ''; for (let i = 0; i < keys.length; i += 2) da += kiTuTu(keys[i], keys[i + 1]);
+    const hien = ch.every(c => c === '_') ? '–' : ch.join(''), ok = hien === da;
+    return { pts: ok ? DIEM_THE.sa : 0, max: DIEM_THE.sa, hien, dung: ok ? 1 : 0, sai: ok ? 0 : 1 };
+  }
+  const ok = !!got[0] && got[0] === keys[0]; return { pts: ok ? DIEM_THE.mc : 0, max: DIEM_THE.mc, hien: got[0] || '–', dung: ok ? 1 : 0, sai: ok ? 0 : 1 };
+}
+const hienDA = (p, keys) => chamCauThe(p, keys, keys).hien; // đáp án dạng dễ đọc: A · ĐSĐS · 1,5
+const vnDiem = v => String(Math.round(v * 10000) / 10000).replace('.', ',');
 
 /* ================== TRANG CHỦ: các khối mới ================== */
 function homeTop() {
@@ -30,7 +51,7 @@ function homeTop() {
   <h2 class="chhead" id="theHead">🪪 Thẻ tương tác – trả lời cả lớp, cả hội trường bằng một chiếc điện thoại</h2>
   <div class="tgrid">
     <div class="tcard thecard rcv"><div class="ti">🔔</div><h3>Rung chuông vàng</h3><p>20 câu nhiều lựa chọn. Chọn số thí sinh (tới 3000 em), số câu được sai; máy <b>chỉ nhận thẻ của em còn thi</b>, em đã bị loại giơ thẻ máy cũng không nhận. Có cứu trợ, bảng vinh danh.</p><div class="row"><button class="btn main" data-the="rcv">🔔 Tổ chức thi</button><button class="btn ghost" data-the="rcvTiep">↻ Tiếp tục cuộc thi</button></div></div>
-    <div class="tcard thecard"><div class="ti">📋</div><h3>Kiểm tra – Luyện tập bằng thẻ</h3><p>Trình chiếu câu hỏi, học sinh giơ thẻ, điện thoại quét một lượt: câu A–B–C–D, câu Đúng/Sai (A = Đúng, B = Sai), câu trả lời ngắn một chữ số. Tự chấm, xuất Excel.</p><div class="row"><button class="btn main" data-the="kt">📋 Tạo phiên</button><button class="btn ghost" data-the="ktTiep">↻ Tiếp tục phiên</button></div></div>
+    <div class="tcard thecard"><div class="ti">📋</div><h3>Kiểm tra – Luyện tập bằng thẻ</h3><p>Trình chiếu câu hỏi, học sinh giơ thẻ, điện thoại quét một lượt: câu A–B–C–D, câu Đúng/Sai (4 lượt, A = Đúng, B = Sai), câu trả lời ngắn tối đa 4 kí tự (mỗi kí tự 2 lượt). Tự chấm, xuất Excel.</p><div class="row"><button class="btn main" data-the="kt">📋 Tạo phiên</button><button class="btn ghost" data-the="ktTiep">↻ Tiếp tục phiên</button></div></div>
     <div class="tcard thecard"><div class="ti">🖨</div><h3>In thẻ tương tác</h3><p>Mỗi em một thẻ có mã riêng (số 1 – 3000). In theo danh sách lớp hoặc in thẻ trống theo dãy số. Thẻ số 1 – 1000 dùng chung với thẻ của Phòng học đa năng KHTN 6.</p><div class="row"><button class="btn" data-the="in">🖨 In thẻ</button><button class="btn ghost" data-the="thu">🧪 Thử quét</button></div></div>
   </div>`;
 }
@@ -119,8 +140,9 @@ async function moMayQuet(opt) {
   const ve = () => {
     $('#qSub').textContent = ' · ' + opt.sub();
     $('#qList').innerHTML = opt.list();
-    $('#qBar').innerHTML = (opt.foot || []).map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.t}</button>`).join('');
-    $$('#qBar button').forEach(b => b.onclick = () => opt.foot[+b.dataset.i].f(dong, ve));
+    const ft = typeof opt.foot === 'function' ? opt.foot() : (opt.foot || []); // nút có thể đổi theo trạng thái (chờ quét câu mới)
+    $('#qBar').innerHTML = ft.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.t}</button>`).join('');
+    $$('#qBar button').forEach(b => b.onclick = () => ft[+b.dataset.i].f(dong, ve));
     const bg = opt.big ? opt.big() : ''; $('#qBig').innerHTML = bg; $('#qBig').hidden = !bg;
   };
   const dong = () => { if (!QUET) return; QUET.stop = true; if (QUET.stream) QUET.stream.getTracks().forEach(t => t.stop()); el.remove(); QUET = null; if (!document.querySelector('.ov.show')) document.body.style.overflow = ''; opt.onClose && opt.onClose(); };
@@ -142,6 +164,7 @@ async function moMayQuet(opt) {
   const loop = t => {
     if (!QUET || QUET.stop) return; requestAnimationFrame(loop);
     if (t - QUET.last < 140 || !v.videoWidth) return; QUET.last = t;
+    if (QUET.cho) { if (cv.width) cv.width = 0; return; } // vừa sang câu mới: tạm dừng nhận thẻ đến khi giáo viên bấm 📷 Quét
     const vw = v.videoWidth, vh = v.videoHeight, sc = Math.min(1, 1600 / Math.max(vw, vh)), W = Math.round(vw * sc), H = Math.round(vh * sc);
     if (work.width !== W) { work.width = W; work.height = H; }
     wctx.drawImage(v, 0, 0, W, H); const d = wctx.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H);
@@ -180,7 +203,7 @@ function hopInThe() {
       <label>Ghi chú trên thẻ <input class="inp" id="itG" value="Rung chuông vàng AI" style="max-width:220px"></label></div></fieldset>
     <fieldset class="fs"><legend>② In thẻ có họ tên theo danh sách học sinh</legend>${R.length ? `<select class="sel" id="itL"><option value="">— không dùng —</option>${lops.map(l => `<option value="${esc(l)}">Lớp ${esc(l)}</option>`).join('')}</select>` : '<p class="note">Chưa có danh sách – vào 🔐 Quản trị → 👥 Danh sách HS để tải lên (có cột Số thẻ).</p>'}</fieldset>
     <label>Số thẻ trên một trang A4 <select class="sel" id="itP"><option value="1">1 thẻ (17 cm – hội trường rất lớn)</option><option value="2" selected>2 thẻ (12,6 cm – hội trường)</option><option value="4">4 thẻ (9,2 cm – lớp học)</option><option value="6">6 thẻ (8,4 cm – lớp nhỏ)</option></select></label>
-    <p class="note">💡 Mặt sau thẻ có thể dán <b>bảng mã chữ số</b> (nút bên dưới) để học sinh trả lời câu trả lời ngắn.</p>`,
+    <p class="note">💡 Mặt sau thẻ có thể dán <b>bảng mã kí tự</b> (0–9, dấu phẩy, dấu trừ – nút bên dưới) để học sinh trả lời câu trả lời ngắn.</p>`,
     `<button class="btn" id="itMa">🔢 In bảng mã chữ số</button><button class="btn main" id="itGo">🖨 In thẻ</button>`, true);
   $('#itMa').onclick = inBangMa;
   $('#itGo').onclick = () => {
@@ -205,7 +228,7 @@ function bangMaHTML(to) {
   return `<table class="bangma${to ? ' to' : ''}"><tr><th>Lượt 1 ↓ \\ Lượt 2 →</th><th>A</th><th>B</th><th>C</th><th>D</th></tr>${SO_NHOM.map((h, i) => `<tr><th>${'ABC'[i]}</th>${[0, 1, 2, 3].map(j => `<td>${h[j] === undefined ? '' : h[j]}</td>`).join('')}</tr>`).join('')}</table>`;
 }
 function inBangMa() {
-  const one = `<div class="o"><h3>🔢 BẢNG MÃ CHỮ SỐ – trả lời ngắn bằng thẻ</h3>${bangMaHTML(true)}<p>Lượt 1: giơ thẻ chọn <b>HÀNG</b> (A, B hoặc C). Lượt 2: giơ thẻ chọn <b>CỘT</b> (A, B, C hoặc D).<br>Ví dụ: số <b>6</b> → lượt 1 giơ <b>B</b>, lượt 2 giơ <b>C</b>.</p></div>`;
+  const one = `<div class="o"><h3>🔢 BẢNG MÃ KÍ TỰ – trả lời ngắn bằng thẻ</h3>${bangMaHTML(true)}<p>Mỗi kí tự (chữ số, dấu phẩy, dấu trừ) giơ thẻ <b>2 lượt</b>. Lượt 1: chọn <b>HÀNG</b> (A, B hoặc C). Lượt 2: chọn <b>CỘT</b> (A, B, C hoặc D).<br>Ví dụ: <b>6</b> → B rồi C; <b>1,5</b> → A B / C C / B B; <b>-2</b> → C D / A C.</p></div>`;
   const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Bảng mã chữ số</title><style>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif;margin:0}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:8mm;padding:6mm}.o{border:1px dashed #999;padding:4mm;break-inside:avoid}.o h3{margin:0 0 3mm;font-size:15px}
 table{border-collapse:collapse;width:100%}th,td{border:2px solid #c2185b;text-align:center;font-size:20px;padding:4px}th{background:#fce4ec}p{font-size:12px;margin:3mm 0 0}
@@ -226,7 +249,7 @@ function thuQuet() {
 /* =====================================================================
    📋 KIỂM TRA – LUYỆN TẬP BẰNG THẺ
    ===================================================================== */
-const coTheSA = q => q.type === 'num' && /^\d$/.test(q.a);
+const coTheSA = q => q.type === 'num' && hopLeTL(dapAnTL(q.a));
 function kiemTraTheMoi() {
   const tops = CHAPS.flatMap(c => [{ id: c.id, name: '🏆 Cả 13 bài – Trí tuệ nhân tạo Lớp ' + c.n }].concat(TOPICS.filter(t => t.ch === c.n).map(t => ({ id: t.id, name: 'Lớp ' + c.n + ' · ' + tr(t.name) }))));
   modal('ktNew', '📋 Kiểm tra – Luyện tập bằng thẻ tương tác', `<div class="form-grid">
@@ -234,11 +257,11 @@ function kiemTraTheMoi() {
     <label>Chế độ<select class="sel" id="ktM"><option value="practice">📝 Luyện tập – hiện đáp án, lời giải sau mỗi câu</option><option value="test">🧪 Kiểm tra – chấm điểm, lưu kết quả</option></select></label>
     <label>Số câu nhiều lựa chọn (A–D)<input type="number" id="ktN1" value="8" min="0" max="40"></label>
     <label>Số câu đúng sai (mỗi câu 4 ý = 4 lượt quét)<input type="number" id="ktN2" value="1" min="0" max="10"></label>
-    <label>Số câu trả lời ngắn một chữ số (2 lượt quét/câu)<input type="number" id="ktN3" value="2" min="0" max="10"></label>
+    <label>Số câu trả lời ngắn (tối đa 4 kí tự, mỗi kí tự 2 lượt quét)<input type="number" id="ktN3" value="2" min="0" max="10"></label>
     <label>Thời gian mỗi lượt (giây, 0 = không đếm)<input type="number" id="ktS" value="30" min="0" max="300"></label></div>
     <label class="chk"><input type="checkbox" id="ktTron" checked> Trộn thứ tự phương án A–B–C–D</label>
     ${chonThiSinhHTML('kt')}
-    <p class="note">🔢 Câu trả lời ngắn: học sinh trả lời <b>một chữ số 0–9</b> qua 2 lượt giơ thẻ theo bảng mã (lượt 1 chọn hàng A/B/C, lượt 2 chọn cột A–D).</p>${bangMaHTML()}`,
+    <p class="note">🔢 Câu trả lời ngắn: đáp án tối đa <b>4 kí tự</b> (0–9, dấu phẩy, dấu trừ); <b>mỗi kí tự 2 lượt</b> giơ thẻ theo bảng mã (lượt 1 chọn hàng A/B/C, lượt 2 chọn cột A–D). Đúng toàn bộ 0,25 điểm, sai một kí tự 0 điểm. Câu đúng sai: 4 lượt (A = Đúng, B = Sai), 1 ý đúng 0,0625 – 2 ý 0,125 – 3 ý 0,25 – 4 ý 0,5 điểm. Nhiều lựa chọn: 0,25 điểm/câu.</p>${bangMaHTML()}`,
     `<button class="btn ghost" onclick="closeModal('ktNew')">Huỷ</button><button class="btn main" id="ktGo">▶ Bắt đầu</button>`);
   $('#ktGo').onclick = () => {
     const topic = $('#ktT').value, TT = isCH(topic) ? chTopics(topic) : TOPICS.filter(t => t.id === topic);
@@ -251,7 +274,7 @@ function kiemTraTheMoi() {
       const it = item(x);
       if (x.p === 'mc') steps.push({ qi, key: 'ABCD'[x.perm.indexOf(it.a || 0)] });
       if (x.p === 'tf') it.s.forEach((s, j) => steps.push({ qi, j, key: s[1] ? 'A' : 'B' }));
-      if (x.p === 'sa') maChuSo(+it.a).forEach((c, j) => steps.push({ qi, j, key: c }));
+      if (x.p === 'sa') [...dapAnTL(it.a)].forEach((ch, ci) => maKiTu(ch).forEach((c, j) => steps.push({ qi, ci, j, key: c })));
     });
     const ts = docThiSinh('kt'); ts.n = dsThiSinh(ts).size; if (!ts.n) return toast('Chưa có học sinh nào trong danh sách đã chọn');
     const S = { gv: typeof gvEmail === 'function' ? gvEmail() : '', id: 'K' + Date.now().toString(36), kind: 'kt', mode: $('#ktM').value, topic, title: ($('#ktM').value === 'test' ? 'Kiểm tra bằng thẻ – ' : 'Luyện tập bằng thẻ – ') + (isCH(topic) ? 'AI lớp ' + topic.slice(2) : 'Lớp ' + khoiCua(topic) + ' – ' + tr(TOPICS.find(t => t.id === topic).name).split('.')[0]), created: new Date().toISOString(), qs, steps, ts, sec: +$('#ktS').value || 0, k: 0, ans: steps.map(() => ({})), show: false };
@@ -263,43 +286,46 @@ function ktQuet(S) {
   moMayQuet({ title: S.title, sub: () => `Lượt ${S.k + 1}/${S.steps.length} · ${Object.keys(S.ans[S.k]).length}/${ds.size} thẻ` + (S.show ? ` · Đáp án ${S.steps[S.k].key}` : ''),
     check: id => ds.has(id) ? { ok: true, nm: tenHS(ds, id).split(' ').slice(-2).join(' ') } : { ok: false, an: true },
     read: (id, a) => { if (S.ans[S.k][id] === a) return false; S.ans[S.k][id] = a; ganDay(id); luuCham(LS_THE, S); return true; },
-    big: () => `<b>${S.steps[S.k].key && S.show ? '✔ ' + S.steps[S.k].key : 'Lượt ' + (S.k + 1)}</b>`,
-    list: () => { const a = S.ans[S.k]; return [...dsHien(ds)].map(r => { const x = a[r.id], ok = S.show && x ? (x === S.steps[S.k].key ? ' ok' : ' no') : ''; return `<div class="sc-s${x ? ' got' : ''}${ok}"><span class="n">${r.id}</span><span class="nm">${esc(r.name.split(' ').slice(-2).join(' '))}</span><b>${x || '–'}</b></div>`; }).join(''); },
-    foot: [{ t: '◀', f: (d, ve) => { if (S.k > 0) { S.k--; store.set(LS_THE, S); ve(); } } }, { t: '👁 Đáp án', f: (d, ve) => { S.show = !S.show; ve(); } }, { t: '▶', f: (d, ve) => { if (S.k < S.steps.length - 1) { S.k++; S.show = false; store.set(LS_THE, S); ve(); } } }, { t: '🏁 Kết quả', cls: 'main', f: d => { d(); ketQuaKT(S); } }],
+    big: () => { const st = S.steps[S.k], p = S.qs[st.qi].p; return `<b>Câu số ${st.qi + 1}</b>${p === 'tf' ? ` · ý ${'abcd'[st.j]})` : p === 'sa' ? ` · kí tự ${(st.ci || 0) + 1} · lượt ${st.j + 1}/2 (${st.j ? 'CỘT' : 'HÀNG'})` : ''}${S.show ? ` · ✔ ${st.key}` : ''}${QUET && QUET.cho ? '<br>Học sinh hạ thẻ – khi các em giơ thẻ câu này, bấm 📷 Quét' : ''}`; },
+    list: () => { const a = S.ans[S.k], st = S.steps[S.k], truoc = S.qs[st.qi].p === 'sa' && st.j === 1 ? S.ans[S.k - 1] : null; return [...dsHien(ds)].map(r => { const x = a[r.id], ok = S.show && x ? (x === S.steps[S.k].key ? ' ok' : ' no') : ''; return `<div class="sc-s${x ? ' got' : ''}${ok}"><span class="n">${r.id}</span><span class="nm">${esc(r.name.split(' ').slice(-2).join(' '))}</span><b>${x ? (truoc ? kiTuTu(truoc[r.id], x) || '?' : x) : '–'}</b></div>`; }).join(''); },
+    /* không tự chuyển câu: giáo viên bấm "Câu tiếp ▶" → máy tạm dừng nhận thẻ (học sinh hạ thẻ) → bấm 📷 Quét khi các em giơ thẻ câu mới */
+    foot: () => { const cuoi = S.k >= S.steps.length - 1, cungCau = !cuoi && S.steps[S.k + 1].qi === S.steps[S.k].qi, doi = (ve, k) => { S.k = k; S.show = false; QUET.cho = true; QUET.hist = {}; store.set(LS_THE, S); ve(); };
+      return [{ t: '◀', f: (d, ve) => { if (S.k > 0) doi(ve, S.k - 1); } }, { t: '👁 Đáp án', f: (d, ve) => { S.show = !S.show; ve(); } },
+        QUET && QUET.cho ? { t: `📷 Quét câu ${S.steps[S.k].qi + 1}`, cls: 'warm', f: (d, ve) => { QUET.cho = false; QUET.hist = {}; ve(); } }
+          : { t: cuoi ? 'Hết câu' : cungCau ? 'Lượt tiếp ▶' : 'Câu tiếp ▶', cls: 'warm', f: (d, ve) => { if (cuoi) return toast('Đã là lượt cuối – bấm 🏁 Kết quả'); doi(ve, S.k + 1); } },
+        { t: '🏁 Kết quả', cls: 'main', f: d => { d(); ketQuaKT(S); } }]; },
     onClose: () => { if (document.getElementById('ttDK')) veDK(S); } });
 }
-/* chấm phiên kiểm tra bằng thẻ */
+/* chấm phiên kiểm tra bằng thẻ – điểm theo DIEM_THE (đầu file) */
 function chamKT(S) {
   const ds = dsThiSinh(S.ts), rows = [];
-  const maxP = S.qs.length;
+  const cau = S.qs.map((x, qi) => { const st = S.steps.map((s, k) => ({ s, k })).filter(o => o.s.qi === qi); return { p: x.p, ks: st.map(o => o.k), keys: st.map(o => o.s.key) }; });
+  const maxP = cau.reduce((t, c) => t + chamCauThe(c.p, c.keys, c.keys).max, 0);
   ds.forEach(r => {
-    let pts = 0, done = 0; const chi = [];
-    S.qs.forEach((x, qi) => {
-      const st = S.steps.map((s, k) => ({ s, k })).filter(o => o.s.qi === qi), got = st.map(o => S.ans[o.k][r.id] || '');
-      if (got.some(Boolean)) done++;
-      if (x.p === 'mc') { const ok = got[0] === st[0].s.key; pts += ok ? 1 : 0; chi.push(got[0] || '–'); }
-      if (x.p === 'tf') { const nd = got.filter((g, j) => g === st[j].s.key).length; pts += TF7991[nd]; chi.push(got.map(g => g === 'A' ? 'Đ' : g === 'B' ? 'S' : '–').join('')); }
-      if (x.p === 'sa') { const v = chuSoTu(got[0], got[1]); const ok = v !== null && String(v) === item(x).a; pts += ok ? 1 : 0; chi.push(v === null ? '–' : String(v)); }
-    });
-    rows.push({ ...r, pts: Math.round(pts * 100) / 100, done, chi, s10: r1(pts / maxP * 10) });
+    let pts = 0, done = 0; const chi = [], ct = [];
+    cau.forEach(c => { const got = c.ks.map(k => S.ans[k][r.id] || ''); if (got.some(Boolean)) done++; const o = chamCauThe(c.p, c.keys, got); pts += o.pts; chi.push(o.hien); ct.push(o); });
+    pts = Math.round(pts * 10000) / 10000;
+    rows.push({ ...r, pts, done, chi, ct, s10: r1(maxP ? pts / maxP * 10 : 0) });
   });
-  return rows;
+  rows.maxP = maxP; return rows;
 }
 function ketQuaKT(S) {
-  const rows = chamKT(S), N = S.qs.length, avg = rows.length ? rows.reduce((a, r) => a + r.s10, 0) / rows.length : 0;
-  const keyStr = S.qs.map((x, qi) => { const it = item(x); return x.p === 'mc' ? S.steps.find(s => s.qi === qi).key : x.p === 'tf' ? it.s.map(s => s[1] ? 'Đ' : 'S').join('') : it.a; });
-  const tb = `<div class="adm-wrap"><table class="adm-table"><thead><tr><th>Thẻ</th><th>Họ và tên</th><th>Lớp</th>${keyStr.map((k, i) => `<th>C${i + 1}<br><small>${esc(k)}</small></th>`).join('')}<th>Điểm/${N}</th><th>Thang 10</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td>${r.id}</td><td class="l">${esc(r.name)}</td><td>${esc(r.lop)}</td>${r.chi.map((c, i) => `<td class="mono ${c === keyStr[i] ? 'rv-ok' : c.replace(/–/g, '') ? 'rv-no' : ''}">${esc(c)}</td>`).join('')}<td>${r.pts}</td><td><b>${vn1(r.s10)}</b></td></tr>`).join('') + '</tbody></table></div>';
-  modal('ktRes', '🏁 Kết quả – ' + esc(S.title), `<p>${rows.length} học sinh · điểm trung bình <b>${vn1(r1(avg))}</b> · ${N} câu (${S.steps.length} lượt quét). Câu đúng sai tính theo số ý đúng: 1 ý 0,1 – 2 ý 0,25 – 3 ý 0,5 – 4 ý 1 điểm.</p>
-    <div class="qdist">${S.qs.map((x, qi) => { const st = S.steps.map((s, k) => ({ s, k })).filter(o => o.s.qi === qi)[0]; const a = S.ans[st.k], n = Object.keys(a).length, ok = Object.values(a).filter(v => v === st.s.key).length; return `<span>C${qi + 1}: ${n ? Math.round(ok / n * 100) : 0}% đúng</span>`; }).join('')}</div>${tb}`,
+  const rows = chamKT(S), N = S.qs.length, maxP = rows.maxP, avg = rows.length ? rows.reduce((a, r) => a + r.s10, 0) / rows.length : 0;
+  const keyStr = S.qs.map((x, qi) => hienDA(x.p, S.steps.filter(s => s.qi === qi).map(s => s.key)));
+  const loai = i => ({ tf: ' ĐS', sa: ' TLN' })[S.qs[i].p] || '';
+  const oCT = (r, i) => S.qs[i].p === 'tf' ? `<br><small>${r.ct[i].dung} đúng · ${r.ct[i].sai} sai</small>` : '';
+  const tb = `<div class="adm-wrap"><table class="adm-table"><thead><tr><th>Thẻ</th><th>Họ và tên</th><th>SBD</th><th>Lớp</th>${keyStr.map((k, i) => `<th>C${i + 1}${loai(i)}<br><small>${esc(k)}</small></th>`).join('')}<th>Điểm/${vnDiem(maxP)}</th><th>Thang 10</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r.id}</td><td class="l">${esc(r.name)}</td><td>${esc(r.sbd || '')}</td><td>${esc(r.lop)}</td>${r.chi.map((c, i) => `<td class="mono ${c === keyStr[i] ? 'rv-ok' : c.replace(/[–_]/g, '') ? 'rv-no' : ''}">${esc(c)}${oCT(r, i)}</td>`).join('')}<td>${vnDiem(r.pts)}</td><td><b>${vn1(r.s10)}</b></td></tr>`).join('') + '</tbody></table></div>';
+  modal('ktRes', '🏁 Kết quả – ' + esc(S.title), `<p>${rows.length} học sinh · điểm trung bình <b>${vn1(r1(avg))}</b> · ${N} câu (${S.steps.length} lượt quét) · tối đa ${vnDiem(maxP)} điểm. Nhiều lựa chọn 0,25 điểm/câu. Đúng sai (A = Đúng, B = Sai): 1 ý đúng 0,0625 – 2 ý 0,125 – 3 ý 0,25 – 4 ý 0,5 điểm. Trả lời ngắn: đúng toàn bộ kí tự 0,25 điểm, sai một kí tự 0 điểm (dấu ? = cặp thẻ không thành kí tự, _ = thiếu lượt).</p>
+    <div class="qdist">${keyStr.map((k, i) => { const co = rows.filter(r => r.chi[i].replace(/[–_]/g, '')), ok = co.filter(r => r.chi[i] === k).length; return `<span>C${i + 1}: ${co.length ? Math.round(ok / co.length * 100) : 0}% đúng</span>`; }).join('')}</div>${tb}`,
     `<button class="btn" id="krX">⬇ Excel</button><button class="btn" id="krB">📷 Quét tiếp</button>${S.mode === 'test' ? `<button class="btn main" id="krS">💾 Lưu vào bảng kết quả</button>` : '<button class="btn main" onclick="closeModal(\'ktRes\')">Đóng</button>'}`);
   $('#krB').onclick = () => { closeModal('ktRes'); bangDieuKhien(S); };
   $('#krX').onclick = () => download(buildXlsx({ name: 'ChamThe', title: 'KẾT QUẢ ' + S.title.toUpperCase(), sub: ['Học tốt AI THCS · Xuất lúc ' + fmtStamp(new Date().toISOString())],
-    head: ['Thẻ', 'Họ và tên', 'Số báo danh', 'Lớp', ...keyStr.map((k, i) => 'C' + (i + 1) + ' (' + k + ')'), 'Điểm', 'Thang 10'], widths: [6, 26, 12, 8, ...keyStr.map(() => 9), 8, 10],
-    rows: rows.map(r => [r.id, r.name, r.sbd, r.lop, ...r.chi, r.pts, r.s10]) }), 'KetQua_The_' + S.id + '.xlsx');
+    head: ['Thẻ', 'Họ và tên', 'Số báo danh', 'Lớp', ...keyStr.map((k, i) => 'C' + (i + 1) + loai(i) + ' (' + k + ')'), 'Điểm', 'Thang 10'], widths: [6, 26, 12, 8, ...keyStr.map((k, i) => S.qs[i].p === 'tf' ? 20 : 9), 8, 10],
+    rows: rows.map(r => [r.id, r.name, r.sbd, r.lop, ...r.chi.map((c, i) => S.qs[i].p === 'tf' ? `${c} (${r.ct[i].dung} đúng, ${r.ct[i].sai} sai)` : c), r.pts, r.s10]) }), 'KetQua_The_' + S.id + '.xlsx');
   if ($('#krS')) $('#krS').onclick = () => {
     const now = new Date().toISOString(), cur = store.get(LS_RES, []); let n = 0;
-    rows.forEach(r => { if (!r.done) return; const rec = { id: 'C' + S.id + '_' + r.id, mode: 'card', topic: 'CARD', topicName: S.title, lang: 'vi', name: r.name, sbd: r.sbd, lop: r.lop, truong: r.truong, p1: r.pts, p2: 0, p3: 0, score: r.pts, score10: r.s10, max: N, dur: 0, startAt: S.created, submitAt: now, warns: 0, auto: '', card: r.id, answers: r.chi.join(' '), keyStr: keyStr.join(' '), gv: S.gv || '' };
+    rows.forEach(r => { if (!r.done) return; const rec = { id: 'C' + S.id + '_' + r.id, mode: 'card', topic: 'CARD', topicName: S.title, lang: 'vi', name: r.name, sbd: r.sbd, lop: r.lop, truong: r.truong, p1: r.pts, p2: 0, p3: 0, score: r.pts, score10: r.s10, max: maxP, dur: 0, startAt: S.created, submitAt: now, warns: 0, auto: '', card: r.id, answers: r.chi.join(' '), keyStr: keyStr.join(' '), gv: S.gv || '' };
       const i = cur.findIndex(x => x.id === rec.id); if (i >= 0) cur[i] = rec; else cur.push(rec); n++; try { NET.addResult(rec); } catch (_) {} });
     store.set(LS_RES, cur); toast(`✔ Đã lưu ${n} bài vào bảng kết quả (🔐 Quản trị → 📊 Kết quả)`); closeModal('ktRes');
   };
@@ -421,7 +447,7 @@ function veDK(S) {
   let qhtml = '', opts = '', nhan = '', ghi = '';
   if (rcv) {
     const x = S.qs[k], q = rcvCau(S, x);
-    qhtml = `<div class="dk-qn">Câu ${k + 1}/${N}</div><p class="pj-q">${texify(tr(q.q))}</p>${IMG(q.img)}`;
+    qhtml = `<div class="dk-qn">Câu số ${k + 1}<small> / ${N}</small></div><p class="pj-q">${texify(tr(q.q))}</p>${IMG(q.img)}`;
     const key = rcvKey(S, k), lo = S.phase === 'chot' || S.phase === 'xong';
     opts = `<div class="pj-os">${x.perm.map((oi, j) => `<div class="pj-o${lo && 'ABCD'[j] === key ? ' on' : ''}"><b>${'ABCD'[j]}</b><span>${texify(tr(q.o[oi]))}</span></div>`).join('')}</div>`;
     if (S.phase === 'khoa') ghi = `<div class="dk-kq khoa">🔒 Đã khoá nhận thẻ – nhận được <b>${Object.keys(S.ans[k]).length}</b> thẻ. Đáp án đang <b>ẩn</b>; bấm <b>👁 Hiện đáp án</b> để công bố và chấm.</div>`;
@@ -429,11 +455,11 @@ function veDK(S) {
     nhan = `<div class="dk-stat"><div>👥 Còn thi<b>${conThi(S)}</b></div><div>🪪 Đã nhận<b>${Object.keys(S.ans[k]).length}</b></div><div>❤️ Mạng<b>${S.mang}</b></div><div>⏱<b id="dkClock">${S.phase === 'mo' ? secOf(S) : S.phase === 'cho' ? secOf(S) : 0}</b></div></div>`;
   } else {
     const st = S.steps[k], x = S.qs[st.qi], it = item(x), sl = S.qs.length;
-    qhtml = `<div class="dk-qn">Câu ${st.qi + 1}/${sl} · lượt quét ${k + 1}/${N}</div>`;
+    qhtml = `<div class="dk-qn">Câu số ${st.qi + 1}<small> / ${sl} · lượt quét ${k + 1}/${N}</small></div>`;
     if (x.p === 'mc') { qhtml += `<p class="pj-q">${texify(tr(it.q))}</p>${IMG(it.img)}`; opts = `<div class="pj-os">${x.perm.map((oi, j) => `<div class="pj-o${S.show && 'ABCD'[j] === st.key ? ' on' : ''}"><b>${'ABCD'[j]}</b><span>${texify(tr(it.o[oi]))}</span></div>`).join('')}</div>`; }
     if (x.p === 'tf') { qhtml += `<p class="pj-q">${texify(tr(it.ctx))}</p>${IMG(it.img)}<p class="pj-q tfy">Ý ${'abcd'[st.j]}) ${texify(tr(it.s[st.j][0]))}</p>`; opts = `<div class="pj-os two"><div class="pj-o${S.show && st.key === 'A' ? ' on' : ''}"><b>A</b><span>ĐÚNG</span></div><div class="pj-o${S.show && st.key === 'B' ? ' on' : ''}"><b>B</b><span>SAI</span></div></div>`; }
-    if (x.p === 'sa') { qhtml += `<p class="pj-q">${texify(tr(it.q))}</p>${IMG(it.img)}<p class="pj-q tfy">🔢 Trả lời bằng một chữ số – <b>lượt ${st.j + 1}</b>: chọn <b>${st.j ? 'CỘT (A, B, C, D)' : 'HÀNG (A, B, C)'}</b> chứa chữ số của em.</p>`; opts = bangMaHTML(true); }
-    if (S.show) { const sub = x.p === 'tf' ? it.s[st.j][3] : it.e; ghi = `<div class="dk-kq">✔ Đáp án lượt này: <b>${st.key}</b>${x.p === 'sa' ? ` (chữ số đúng: <b>${it.a}</b>)` : ''}</div><p class="note">${texify(tr(sub || ''))}</p>`; }
+    if (x.p === 'sa') { qhtml += `<p class="pj-q">${texify(tr(it.q))}</p>${IMG(it.img)}<p class="pj-q tfy">🔢 Kí tự thứ <b>${(st.ci || 0) + 1}/${dapAnTL(it.a).length}</b> – <b>lượt ${st.j + 1}/2</b>: chọn <b>${st.j ? 'CỘT (A, B, C, D)' : 'HÀNG (A, B, C)'}</b> chứa kí tự đó (0–9, dấu phẩy, dấu trừ).</p>`; opts = bangMaHTML(true); }
+    if (S.show) { const sub = x.p === 'tf' ? it.s[st.j][3] : it.e; ghi = `<div class="dk-kq">✔ Đáp án lượt này: <b>${st.key}</b>${x.p === 'sa' ? ` (đáp án: <b>${dapAnTL(it.a)}</b>)` : ''}</div><p class="note">${texify(tr(sub || ''))}</p>`; }
     const a = S.ans[k], n = Object.keys(a).length, ok = Object.values(a).filter(v => v === st.key).length;
     nhan = `<div class="dk-stat"><div>🪪 Đã nhận<b>${n}</b></div>${S.show ? `<div>✔ Đúng<b>${n ? Math.round(ok / n * 100) : 0}%</b></div>` : ''}<div>⏱<b id="dkClock">${secOf(S) || '–'}</b></div></div>`;
   }
@@ -444,7 +470,7 @@ function veDK(S) {
       : S.phase === 'khoa' ? `<button class="btn main big" id="dkChot">👁 Hiện đáp án &amp; chấm</button><button class="btn ghost" id="dkMoLai">🔓 Mở lại nhận thẻ</button>`
       : S.phase === 'chot' ? (k < N - 1 ? `<button class="btn main big" id="dkTiep">Câu ${k + 2} ▶</button>` : `<button class="btn main big" id="dkHet">🏆 Kết thúc & vinh danh</button>`)
       : `<button class="btn main big" id="dkHet">🏆 Xem kết quả</button>`) + `<button class="btn" id="dkCuu">🛟 Cứu trợ</button><button class="btn" id="dkThem">➕ Thêm thí sinh</button><button class="btn" id="dkBang">⭐ Bảng xếp hạng</button><button class="btn" id="dkTS">👥 Quản lí thí sinh</button>`
-    : `<button class="btn" id="dkTruoc" ${k ? '' : 'disabled'}>◀</button><button class="btn main big" id="dkQuet">📷 Quét thẻ</button><button class="btn" id="dkDA">👁 ${S.show ? 'Ẩn' : 'Hiện'} đáp án</button><button class="btn" id="dkSau" ${k < N - 1 ? '' : 'disabled'}>▶</button><button class="btn warm" id="dkKQ">🏁 Kết quả</button>`;
+    : `<button class="btn" id="dkTruoc" ${k ? '' : 'disabled'}>◀</button><button class="btn main big" id="dkQuet">📷 Quét thẻ</button><button class="btn" id="dkDA">👁 ${S.show ? 'Ẩn' : 'Hiện'} đáp án</button><button class="btn warm big" id="dkSau" ${k < N - 1 ? '' : 'disabled'}>${k < N - 1 && S.steps[k + 1].qi === S.steps[k].qi ? 'Lượt tiếp ▶' : 'Câu tiếp ▶'}</button><button class="btn warm" id="dkKQ">🏁 Kết quả</button>`;
   el.innerHTML = `<div class="dk-top"><button class="btn ghost sm" id="dkX">✕ Thoát</button><b>${rcv ? '🔔 ' : '📋 '}${esc(S.title)}</b><span class="dk-sp"></span>${link ? '<button class="btn sm" id="dkQR">📱 Mở trên điện thoại</button>' : ''}<button class="btn sm" id="dkFull">⛶</button></div>
     <div class="dk-main"><div class="dk-q">${qhtml}${opts}${ghi}<p class="pj-hint">🪪 Xoay thẻ để chữ cái em chọn nằm ở <b>phía trên</b>, giơ thẳng về phía thầy cô, không che khung đen.</p></div><div class="dk-side">${nhan}${rcv ? rcvMini(S) : ''}</div></div>
     <div class="dk-bar">${nut}</div>`;

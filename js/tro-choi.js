@@ -13,6 +13,9 @@ function moOChu(n) {
   const d = OCHU[n]; if (!d) return;
   const goc = c => chuanHoa(c).replace(/\s+/g, '').toUpperCase(), K = [...d.tuKhoa.normalize('NFC')];
   const rows = d.hang.map(([a, clue], i) => { const ans = [...a.normalize('NFC')], k = ans.findIndex(c => goc(c) === goc(K[i])); return { ans, clue, k: k < 0 ? 0 : k, ok: false, hint: new Set() }; });
+  /* từ khoá hàng dọc ghép từ các chữ cái hàng ngang: nếu dấu không khớp chính tả thì hiện KHÔNG DẤU để tránh nhầm đáp án (hàng ngang vẫn có dấu) */
+  const khongDau = c => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+  const khop = rows.every((r, i) => r.ans[r.k] === K[i]), KH = khop ? K : K.map(khongDau);
   const left = Math.max(...rows.map(r => r.k)), width = Math.max(...rows.map(r => left - r.k + r.ans.length));
   let cur = 0, score = 0, done = false; const t0 = Date.now();
   const sameAs = (v, ans) => goc(v) === goc(ans.join(''));
@@ -23,7 +26,7 @@ function moOChu(n) {
       <div class="row"><input class="inp" id="ocIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Gõ đáp án (có dấu hoặc không dấu)"><button class="btn main" id="ocOk">Trả lời</button></div>
       <div class="row"><button class="btn ghost sm" id="ocHint">💡 Mở 1 chữ (−2 điểm)</button></div>
       <div class="fb" id="ocFb"></div>
-      <fieldset class="fs"><legend>🔑 Từ khoá hàng dọc (${K.length} chữ cái)</legend><p class="note">${esc(d.goiY || '')}</p>
+      <fieldset class="fs"><legend>🔑 Từ khoá hàng dọc (${K.length} chữ cái${khop ? '' : ', viết không dấu'})</legend><p class="note">${esc(d.goiY || '')}</p>
         <div class="row"><input class="inp" id="ocKey" autocomplete="off" autocapitalize="characters" placeholder="Đoán từ khoá"><button class="btn warm" id="ocKOk">Đoán</button></div></fieldset></div></div>`;
   modal('ochu', '🧩 Trò chơi ô chữ – ' + esc(tr(CH_TITLE[n]) || 'Chương ' + n), body, `<button class="btn ghost" onclick="closeModal('ochu')">Đóng</button>`);
   const tick = setInterval(() => { if (!document.getElementById('ocT')) return clearInterval(tick); if (done) return; const s = Math.floor((Date.now() - t0) / 1000); $('#ocT').textContent = pad2(Math.floor(s / 60)) + ':' + pad2(s % 60); }, 500);
@@ -34,7 +37,7 @@ function moOChu(n) {
       for (let c = 0; c < width; c++) {
         const j = c - off; if (j < 0 || j >= r.ans.length) { cells += '<span class="occ e"></span>'; continue; }
         const show = r.ok || done || r.hint.has(j), key = j === r.k;
-        cells += `<span class="occ${key ? ' key' : ''}${show ? ' on' : ''}${r.ok ? ' ok' : ''}">${show ? r.ans[j] : ''}</span>`;
+        cells += `<span class="occ${key ? ' key' : ''}${show ? ' on' : ''}${r.ok ? ' ok' : ''}">${show ? (key && !khop ? khongDau(r.ans[j]) : r.ans[j]) : ''}</span>`;
       }
       return `<div class="ocr${i === cur ? ' cur' : ''}" data-i="${i}"><button class="ocn" data-i="${i}">${i + 1}</button>${cells}</div>`;
     }).join('');
@@ -49,7 +52,7 @@ function moOChu(n) {
   function finish(win) {
     done = true; draw(); ask();
     const s = Math.floor((Date.now() - t0) / 1000);
-    feedback($('#ocFb'), 'good', `${win ? '🎉 Chính xác! Từ khoá là <b>' + K.join('') + '</b>.' : '🏁 Đã giải hết các hàng ngang.'}<br>Tổng điểm: <b>${score}</b> · Thời gian: <b>${pad2(Math.floor(s / 60))}:${pad2(s % 60)}</b>`);
+    feedback($('#ocFb'), 'good', `${win ? '🎉 Chính xác! Từ khoá là <b>' + KH.join('') + '</b>.' : '🏁 Đã giải hết các hàng ngang.'}<br>Tổng điểm: <b>${score}</b> · Thời gian: <b>${pad2(Math.floor(s / 60))}:${pad2(s % 60)}</b>`);
     try { confetti(true); ping(); } catch (_) {}
   }
   $('#ocOk').onclick = () => {

@@ -23,7 +23,8 @@ table.bangma.to th, table.bangma.to td { font-size: 30px; padding: 8px 22px; }
 #ttDK .dk-top .dk-sp { flex: 1; }
 #ttDK .dk-main { flex: 1; display: grid; grid-template-columns: 1fr 260px; gap: 12px; padding: 12px; overflow: auto; }
 #ttDK .dk-q { background: #fff; border-radius: 16px; padding: 16px 20px; box-shadow: 0 2px 10px rgba(194, 24, 91, .1); overflow: auto; }
-#ttDK .dk-qn { display: inline-block; background: #ff8f00; color: #fff; font-weight: 800; border-radius: 999px; padding: 4px 14px; margin-bottom: 8px; }
+#ttDK .dk-qn { display: inline-block; background: #ff8f00; color: #fff; font-weight: 800; border-radius: 999px; padding: 4px 18px; margin-bottom: 8px; font-size: clamp(26px, 4vw, 48px); line-height: 1.2; }
+#ttDK .dk-qn small { font-size: .45em; font-weight: 700; opacity: .9; }
 #ttDK .pj-q { font-size: clamp(18px, 2.4vw, 30px); font-weight: 700; line-height: 1.35; margin: 6px 0 10px; }
 #ttDK .pj-q.tfy { font-size: clamp(17px, 2.1vw, 26px); background: #fce4ec; border-radius: 10px; padding: 8px 12px; }
 #ttDK .pj-os { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

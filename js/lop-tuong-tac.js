@@ -241,35 +241,80 @@ function printCards({ ids, per }) {
 }
 
 /* ---------- PHIÊN CHẤM ---------- */
-function newSession({ title, src, topic, nq, key, lop }) {
+/* Phiên đề giấy có đủ 3 phần: s.cau = [{ p: 'mc' | 'tf' | 'sa', a }] (null = chỉ có câu nhiều lựa chọn).
+   s.key vẫn là dãy chữ A–D, mỗi chữ là đáp án của MỘT LƯỢT QUÉT (đúng sai 4 lượt/câu, trả lời ngắn 2 lượt/kí tự). */
+const PHAN = { mc: 'Phần I', tf: 'Phần II', sa: 'Phần III' };
+function buocPhien(s) {
+  const cau = s.cau || s.key.split('').map(a => ({ p: 'mc', a })), out = [], dem = { mc: 0, tf: 0, sa: 0 };
+  cau.forEach((c, qi) => { const so = ++dem[c.p], n = c.p === 'tf' ? 4 : c.p === 'sa' ? c.a.length * 2 : 1;
+    for (let j = 0; j < n; j++) out.push({ qi, p: c.p, so, j, ci: j >> 1, nk: c.p === 'sa' ? c.a.length : 0 }); });
+  return out;
+}
+function nhanBuoc(s, k) {
+  const b = buocPhien(s)[k] || { p: 'mc', so: k + 1, j: 0 };
+  const phu = b.p === 'tf' ? `ý ${'abcd'[b.j]}) – giơ A nếu ĐÚNG, B nếu SAI` : b.p === 'sa' ? `kí tự ${b.ci + 1}/${b.nk} · lượt ${b.j % 2 + 1}/2: chọn ${b.j % 2 ? 'CỘT (A, B, C, D)' : 'HÀNG (A, B, C)'}` : '';
+  return { b, chinh: (s.cau ? PHAN[b.p] + ' · ' : '') + 'Câu số ' + b.so, phu };
+}
+const soCau = s => s.cau ? s.cau.length : s.key.length;
+function keyHien(s) {
+  if (!s.cau) return s.key; const g = { mc: [], tf: [], sa: [] };
+  s.cau.forEach(c => g[c.p].push(c.p === 'mc' ? c.a : c.p === 'tf' ? c.a.replace(/A/g, 'Đ').replace(/B/g, 'S') : c.a));
+  return ['mc', 'tf', 'sa'].filter(p => g[p].length).map(p => PHAN[p] + ': ' + g[p].join(p === 'mc' ? '' : ' ')).join(' · ');
+}
+/* nội dung trình chiếu của lượt k (câu nhiều lựa chọn, ý đúng sai, kí tự trả lời ngắn) */
+function cauTrinhChieu(s, k, hien) {
+  const N = nhanBuoc(s, k), b = N.b, x = s.qs && s.qs[b.qi]; if (!x) return '';
+  const it = item(x), on = c => hien && s.key[k] === c ? ' right' : '';
+  if (x.p === 'tf') return `<p class="pj-q">${texify(tr(it.ctx))}</p>${IMG(it.img)}<p class="pj-q tfy">Ý ${'abcd'[b.j]}) ${texify(tr(it.s[b.j][0]))}</p><div class="pj-os two"><div class="pj-o${on('A')}"><b>A</b><span>ĐÚNG</span></div><div class="pj-o${on('B')}"><b>B</b><span>SAI</span></div></div>`;
+  if (x.p === 'sa') return `<p class="pj-q">${texify(tr(it.q))}</p>${IMG(it.img)}<p class="pj-q tfy">🔢 ${esc(N.phu)}</p>${bangMaHTML(true)}`;
+  return `<p class="pj-q">${texify(tr(it.q))}</p>${IMG(it.img)}<div class="pj-os">${x.perm.map((oi, j) => `<div class="pj-o${on('ABCD'[j])}"><b>${'ABCD'[j]}</b><span>${texify(tr(it.o[oi]))}</span></div>`).join('')}</div>`;
+}
+function newSession({ title, src, topic, nq, nds, ntl, key, keyDS, keyTL, lop }) {
   const s = { id: 'S' + Date.now().toString(36), title: title || 'Chấm nhanh bằng thẻ', lop: lop || 'ALL', created: new Date().toISOString(), qs: null, key: '' };
   if (src === 'bank') {
-    const pool = isCH(topic) ? chTopics(topic).flatMap(t => BANKS[t.id].mc.map((_, i) => ({ t: t.id, p: 'mc', i }))) : (BANKS[topic] ? BANKS[topic].mc.map((_, i) => ({ t: topic, p: 'mc', i })) : []);
-    const pick = shuffledIdx(pool.length).slice(0, Math.min(nq || 10, pool.length)).map(k => pool[k]);
-    s.qs = pick.map(x => ({ ...x, perm: shuffledIdx(4) }));
-    s.key = s.qs.map(x => 'ABCD'[x.perm.indexOf(item(x).a)]).join('');
+    const TT = isCH(topic) ? chTopics(topic) : (BANKS[topic] ? [{ id: topic }] : []);
+    const pool = (p, f) => TT.flatMap(t => (BANKS[t.id][p] || []).map((_, i) => ({ t: t.id, p, i }))).filter(x => !f || f(item(x)));
+    const chon = (a, n) => shuffledIdx(a.length).slice(0, Math.min(n, a.length)).map(k => a[k]);
+    const mc = chon(pool('mc'), nq || 10).map(x => ({ ...x, perm: shuffledIdx(4) })), tf = chon(pool('tf'), nds || 0), sa = chon(pool('sa', coTheSA), ntl || 0);
+    s.qs = [...mc, ...tf, ...sa];
+    s.key = mc.map(x => 'ABCD'[x.perm.indexOf(item(x).a)]).join('');
+    if (tf.length || sa.length) { // thêm Phần II đúng sai (4 lượt/câu) và Phần III trả lời ngắn (2 lượt/kí tự)
+      s.cau = mc.map((x, i) => ({ p: 'mc', a: s.key[i] }));
+      tf.forEach(x => { const a = item(x).s.map(z => z[1] ? 'A' : 'B').join(''); s.cau.push({ p: 'tf', a }); s.key += a; });
+      sa.forEach(x => { const a = dapAnTL(item(x).a); s.cau.push({ p: 'sa', a }); s.key += [...a].map(c => maKiTu(c).join('')).join(''); });
+    }
     s.topic = topic;
-  } else s.key = String(key || '').toUpperCase().replace(/[^ABCD]/g, '');
+  } else {
+    s.key = String(key || '').toUpperCase().replace(/[^ABCD]/g, '');
+    const ds = String(keyDS || '').toUpperCase().split(/[\s;,|/]+/).filter(Boolean), tl = String(keyTL || '').split(/[\s;|]+/).map(dapAnTL).filter(Boolean);
+    if (ds.length || tl.length) {
+      s.cau = s.key.split('').map(a => ({ p: 'mc', a }));
+      ds.forEach((t, i) => { const v = t.replace(/Đ/g, 'D').replace(/[^ABDS]/g, ''); // Đ/D/A = đúng, S/B = sai
+        if (v.length !== 4) throw new Error(`Phần II câu ${i + 1}: cần đúng 4 ý Đ/S (ví dụ ĐSĐS), đang là "${t}"`);
+        const a = [...v].map(c => c === 'D' || c === 'A' ? 'A' : 'B').join(''); s.cau.push({ p: 'tf', a }); s.key += a; });
+      tl.forEach((t, i) => { if (!hopLeTL(t)) throw new Error(`Phần III câu ${i + 1}: đáp án "${t}" không hợp lệ (tối đa 4 kí tự gồm chữ số, dấu phẩy, dấu trừ)`);
+        s.cau.push({ p: 'sa', a: t }); s.key += [...t].map(c => maKiTu(c).join('')).join(''); });
+    }
+  }
   if (!s.key) throw new Error('Chưa có đáp án cho phiên chấm.');
   s.ans = s.key.split('').map(() => ({}));
   return s;
 }
-const sesLink = s => { const base = pubBase(); if (!base) return ''; return base + '#scan=' + b64u(JSON.stringify({ i: s.id, t: s.title, k: s.key, l: s.lop })); };
-function sesFromLink(h) { try { const o = JSON.parse(unb64u(h)); return { id: o.i, title: o.t, key: o.k, lop: o.l || 'ALL', qs: null, created: new Date().toISOString(), ans: o.k.split('').map(() => ({})) }; } catch (_) { return null; } }
+const sesLink = s => { const base = pubBase(); if (!base) return ''; return base + '#scan=' + b64u(JSON.stringify({ i: s.id, t: s.title, k: s.key, l: s.lop, c: s.cau || undefined })); };
+function sesFromLink(h) { try { const o = JSON.parse(unb64u(h)); return { id: o.i, title: o.t, key: o.k, lop: o.l || 'ALL', cau: o.c || null, qs: null, created: new Date().toISOString(), ans: o.k.split('').map(() => ({})) }; } catch (_) { return null; } }
 function sesStudents(s) { const l = s.lop || 'ALL', M = lopNhieu(l); return soThe(rosterAll()).filter(r => l === 'ALL' || (M ? M.has(r.lop) : /^K:/.test(l) ? r.khoi === l.slice(2) : r.lop === l)); }
 
 /* ---------- TRÌNH CHIẾU CÂU HỎI (máy tính / máy chiếu) ---------- */
 function projector(s, k = 0) {
   if (!s.qs) return toast('Phiên này dùng đáp án nhập tay – không có câu hỏi để trình chiếu.');
-  const old = LANG; const x = s.qs[k], it = item(x);
-  const opts = x.perm.map((oi, j) => `<div class="pj-o"><b>${'ABCD'[j]}</b><span>${texify(tr(it.o[oi]))}</span></div>`).join('');
+  const old = LANG, N = s.key.length, NB = nhanBuoc(s, k);
   const link = sesLink(s);
-  const ov = modal('proj', `🖥 ${esc(s.title)} – Câu ${k + 1}/${s.qs.length}`, `<div class="pj"><p class="pj-q">${texify(tr(it.q))}</p>${IMG(it.img)}<div class="pj-os">${opts}</div>
+  const ov = modal('proj', `🖥 ${esc(s.title)} – ${esc(NB.chinh)} · lượt ${k + 1}/${N}`, `<div class="pj"><div class="pj-so">${esc(NB.chinh)}<small> · lượt ${k + 1}/${N}</small></div>${cauTrinhChieu(s, k)}
     <p class="pj-hint">🪪 Giơ thẻ: xoay chữ cái em chọn lên <b>phía trên</b>.</p><div class="pj-key" id="pjKey" hidden>✔ Đáp án đúng: <b>${s.key[k]}</b></div></div>`,
-    `<button class="btn ghost" id="pjPrev" ${k ? '' : 'disabled'}>◀ Câu trước</button><button class="btn" id="pjShow">👁 Hiện đáp án</button>${link ? '<button class="btn" id="pjQR">📱 Mã QR cho điện thoại quét</button>' : ''}<button class="btn main" id="pjNext">${k < s.qs.length - 1 ? 'Câu sau ▶' : 'Kết thúc'}</button>`);
+    `<button class="btn ghost" id="pjPrev" ${k ? '' : 'disabled'}>◀ Câu trước</button><button class="btn" id="pjShow">👁 Hiện đáp án</button>${link ? '<button class="btn" id="pjQR">📱 Mã QR cho điện thoại quét</button>' : ''}<button class="btn main" id="pjNext">${k < N - 1 ? (buocPhien(s)[k + 1].qi === NB.b.qi ? 'Lượt tiếp ▶' : 'Câu tiếp ▶') : 'Kết thúc'}</button>`);
   ov.classList.add('projector');
   $('#pjPrev').onclick = () => projector(s, k - 1); $('#pjShow').onclick = () => $('#pjKey').hidden = !$('#pjKey').hidden;
-  $('#pjNext').onclick = () => k < s.qs.length - 1 ? projector(s, k + 1) : closeModal('proj');
+  $('#pjNext').onclick = () => k < N - 1 ? projector(s, k + 1) : closeModal('proj');
   if (link) $('#pjQR').onclick = () => showQR(link, 'Mở phiên chấm trên điện thoại', 'Thầy cô dùng camera điện thoại quét mã này để mở chế độ quét thẻ (cần mật khẩu quản trị).');
   document.onkeydown = e => { if (!$('#proj.show')) { document.onkeydown = null; return; } if (e.key === 'ArrowRight') $('#pjNext').click(); if (e.key === 'ArrowLeft' && k) $('#pjPrev').click(); };
   LANG = old;
@@ -289,8 +334,8 @@ async function openScanner(s) {
   const studs = sesStudents(s), N = s.key.length;
   const el = document.createElement('div'); el.id = 'scanner'; document.body.appendChild(el); document.body.style.overflow = 'hidden';
   el.innerHTML = `<div class="sc-top"><button class="btn ghost sm" id="scX">✕</button><div class="sc-t"><b>${esc(s.title)}</b><span id="scQ"></span></div><button class="btn sm" id="scLop" title="Chọn lớp hiển thị">👥 Lớp</button><button class="btn sm" id="scKey">🔑</button></div>
-  <div class="sc-cam"><video id="scV" playsinline muted autoplay></video><canvas id="scC"></canvas><div class="sc-msg" id="scMsg">Đang mở camera…</div></div>
-  <div class="sc-bar"><button class="btn" id="scPrev">◀</button><div class="sc-cnt" id="scCnt"></div><button class="btn" id="scNext">▶</button><button class="btn main" id="scEnd">🏁 Chấm điểm</button></div>
+  <div class="sc-cam"><video id="scV" playsinline muted autoplay></video><canvas id="scC"></canvas><div class="sc-msg" id="scMsg">Đang mở camera…</div><div class="sc-big" id="scBig"></div></div>
+  <div class="sc-bar"><button class="btn" id="scPrev">◀</button><div class="sc-cnt" id="scCnt"></div><button class="btn warm" id="scGo" hidden>📷 Quét</button><button class="btn warm" id="scNext">Câu tiếp ▶</button><button class="btn main" id="scEnd">🏁 Chấm điểm</button></div>
   <div class="sc-stat" id="scStat"></div><div class="sc-list" id="scList"></div>`;
   const VKEY = 'HTAI_scan_view_' + s.id; let view = null; try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (Array.isArray(v) && v.length) view = new Set(v); } catch (_) {}
   SCAN = { s, k: s.cur || 0, studs, hist: {}, showKey: false, stop: false, stream: null, lastLocal: 0 };
@@ -300,12 +345,15 @@ async function openScanner(s) {
   const drawList = () => {
     const SS = shown(), a = s.ans[SCAN.k], ids = studs.length ? SS.map(x => x.id) : Object.keys(a).map(Number).sort((x, y) => x - y);
     const got = ids.filter(id => a[id]).length;
-    $('#scQ').textContent = ` · Câu ${SCAN.k + 1}/${N}` + (SCAN.showKey ? ` · Đáp án: ${s.key[SCAN.k]}` : '');
+    const NB = nhanBuoc(s, SCAN.k), B = buocPhien(s), cungCau = SCAN.k < N - 1 && B[SCAN.k + 1].qi === B[SCAN.k].qi, ghep = NB.b.p === 'sa' && NB.b.j % 2 ? s.ans[SCAN.k - 1] : null;
+    $('#scQ').textContent = ` · ${NB.chinh} · lượt ${SCAN.k + 1}/${N}` + (SCAN.showKey ? ` · Đáp án: ${s.key[SCAN.k]}` : '');
+    $('#scBig').innerHTML = `<b>${NB.chinh}</b>` + (NB.phu ? '<br>' + NB.phu : '') + (SCAN.cho ? '<br>Học sinh hạ thẻ – khi các em giơ thẻ câu này, bấm 📷 Quét' : '');
+    $('#scGo').hidden = !SCAN.cho; $('#scGo').textContent = `📷 Quét câu ${SCAN.k + 1}`; $('#scNext').textContent = SCAN.k < N - 1 ? (cungCau ? 'Lượt tiếp ▶' : 'Câu tiếp ▶') : 'Hết câu';
     $('#scCnt').innerHTML = `<b>${got}</b>/${SS.length || got} đã quét` + (view ? `<small> · ${view.size} lớp</small>` : '');
     $('#scLop').textContent = view ? `👥 ${view.size} lớp` : '👥 Lớp';
     $('#scStat').innerHTML = SCAN.showKey ? statsHTML(s, SCAN.k, studs.length, true) : '';
     $('#scList').innerHTML = ids.map(id => { const r = studs.find(x => x.id === id), x = a[id]; const ok = SCAN.showKey && x ? (x === s.key[SCAN.k] ? ' ok' : ' no') : '';
-      return `<div class="sc-s${x ? ' got' : ''}${ok}"><span class="n">${id}</span><span class="nm" title="${esc(r ? r.name : '')}">${esc(r ? r.name.split(' ').slice(-2).join(' ') : 'Thẻ số ' + id)}</span><b>${x || '–'}</b></div>`; }).join('') || '<p class="note" style="padding:8px">Chưa có danh sách học sinh – kết quả hiện theo số thẻ.</p>';
+      return `<div class="sc-s${x ? ' got' : ''}${ok}"><span class="n">${id}</span><span class="nm" title="${esc(r ? r.name : '')}">${esc(r ? r.name.split(' ').slice(-2).join(' ') : 'Thẻ số ' + id)}</span><b>${x ? (ghep ? kiTuTu(ghep[id], x) || '?' : x) : '–'}</b></div>`; }).join('') || '<p class="note" style="padding:8px">Chưa có danh sách học sinh – kết quả hiện theo số thẻ.</p>';
   };
   const close = () => { clearInterval(SCAN.poll); SCAN.stop = true; if (SCAN.stream) SCAN.stream.getTracks().forEach(t => t.stop()); el.remove(); SCAN = null; if (!document.querySelector('.ov.show')) document.body.style.overflow = ''; if (!s.cloud) store.set(LS_CSES, s); };
   $('#scX').onclick = async () => { if (await confirmBox('Thoát quét thẻ?', 'Các câu đã quét vẫn được giữ trong phiên này.', 'Thoát')) close(); };
@@ -320,10 +368,12 @@ async function openScanner(s) {
     const apply = L => { view = L.length ? new Set(L) : null; try { localStorage.setItem(VKEY, JSON.stringify(L)); } catch (_) {} closeModal('scLopBox'); drawList(); };
     $('#scLopOk').onclick = () => apply(lopDaChon(box)); $('#scLopAll').onclick = () => apply([]);
   };
-  const setK = k => { SCAN.k = s.cur = k; SCAN.hist = {}; SCAN.lastLocal = Date.now(); LIVE.push(s, 'cur'); drawList(); };
+  /* không tự chuyển câu: bấm "Câu tiếp ▶" → tạm dừng nhận thẻ (học sinh hạ thẻ) → bấm 📷 Quét khi các em giơ thẻ câu mới */
+  $('#scGo').onclick = () => { SCAN.cho = false; SCAN.hist = {}; drawList(); };
+  const setK = k => { SCAN.k = s.cur = k; SCAN.hist = {}; SCAN.cho = true; SCAN.lastLocal = Date.now(); LIVE.push(s, 'cur'); drawList(); };
   $('#scPrev').onclick = () => { if (SCAN.k > 0) setK(SCAN.k - 1); };
-  $('#scNext').onclick = () => { if (SCAN.k < N - 1) { setK(SCAN.k + 1); ping(); } };
-  if (s.cloud) SCAN.poll = setInterval(async () => { if (!SCAN || Date.now() - SCAN.lastLocal < 3000) return; try { const r = await LIVE.pull(s.id); if (r && SCAN && r.cur !== SCAN.k) { SCAN.k = s.cur = r.cur; SCAN.hist = {}; drawList(); ping(); } } catch (_) {} }, 2000);
+  $('#scNext').onclick = () => { if (SCAN.k < N - 1) { setK(SCAN.k + 1); ping(); } else toast('Đã là câu cuối – bấm 🏁 Chấm điểm'); };
+  if (s.cloud) SCAN.poll = setInterval(async () => { if (!SCAN || Date.now() - SCAN.lastLocal < 3000) return; try { const r = await LIVE.pull(s.id); if (r && SCAN && r.cur !== SCAN.k) { SCAN.k = s.cur = r.cur; SCAN.hist = {}; SCAN.cho = true; drawList(); ping(); } } catch (_) {} }, 2000);
   $('#scEnd').onclick = () => { close(); cardResults(s); };
   drawList();
   try {
@@ -336,6 +386,7 @@ async function openScanner(s) {
   const loop = t => {
     if (!SCAN || SCAN.stop) return; requestAnimationFrame(loop);
     if (t - last < 140 || !v.videoWidth) return; last = t;
+    if (SCAN.cho) { if (cv.width) cv.width = 0; return; } // đang chờ giáo viên bấm 📷 Quét câu mới
     const vw = v.videoWidth, vh = v.videoHeight, sc = Math.min(1, 1600 / Math.max(vw, vh)), W = Math.round(vw * sc), H = Math.round(vh * sc);
     if (work.width !== W) { work.width = W; work.height = H; }
     wctx.drawImage(v, 0, 0, W, H); const d = wctx.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H);
@@ -363,29 +414,38 @@ async function openScanner(s) {
 
 /* ---------- KẾT QUẢ PHIÊN CHẤM ---------- */
 function cardScore(s) {
-  const studs = sesStudents(s), N = s.key.length;
+  const studs = sesStudents(s), B = buocPhien(s), cau = s.cau || s.key.split('').map(a => ({ p: 'mc', a }));
+  const nhom = cau.map((c, qi) => { const ks = B.map((b, k) => b.qi === qi ? k : -1).filter(k => k >= 0); return { p: c.p, ks, keys: ks.map(k => s.key[k]) }; });
+  const maxP = nhom.reduce((t, c) => t + chamCauThe(c.p, c.keys, c.keys).max, 0);
   const ids = studs.length ? studs.map(x => x.id) : [...new Set(s.ans.flatMap(a => Object.keys(a).map(Number)))].sort((a, b) => a - b);
-  return ids.map(id => { const r = studs.find(x => x.id === id) || { name: 'Thẻ số ' + id, sbd: '', lop: '', truong: '' };
-    const ans = s.ans.map(a => a[id] || '–').join(''), ok = ans.split('').filter((c, i) => c === s.key[i]).length, done = ans.replace(/–/g, '').length;
-    return { id, name: r.name, sbd: r.sbd || '', lop: r.lop || '', truong: r.truong || '', ans, ok, done, s10: r1(ok / N * 10) }; });
+  const rows = ids.map(id => { const r = studs.find(x => x.id === id) || { name: 'Thẻ số ' + id, sbd: '', lop: '', truong: '' };
+    const ans = s.ans.map(a => a[id] || '–').join(''), done = ans.replace(/–/g, '').length; let pts = 0, ok = 0; const chi = [], ct = [];
+    nhom.forEach(c => { const o = chamCauThe(c.p, c.keys, c.ks.map(k => (s.ans[k] || {})[id] || '')); pts += o.pts; if (o.pts === o.max) ok++; chi.push(o.hien); ct.push(o); });
+    pts = Math.round(pts * 10000) / 10000;
+    return { id, name: r.name, sbd: r.sbd || '', lop: r.lop || '', truong: r.truong || '', ans, ok, done, pts, chi, ct, s10: r1(maxP ? pts / maxP * 10 : 0) }; });
+  rows.maxP = maxP; rows.nhom = nhom; return rows;
 }
 function cardResults(s) {
-  const rows = cardScore(s), N = s.key.length;
-  const tb = `<div class="adm-wrap"><table class="adm-table"><thead><tr><th>Thẻ</th><th>Họ và tên</th><th>Lớp</th><th>Bài làm (${N} câu)</th><th>Số câu đúng</th><th>Điểm (thang 10)</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td>${r.id}</td><td class="l">${esc(r.name)}</td><td>${esc(r.lop)}</td><td class="mono">${r.ans.split('').map((c, i) => `<span class="${c === s.key[i] ? 'rv-ok' : c === '–' ? '' : 'rv-no'}">${c}</span>`).join('')}</td><td>${r.ok}/${N}</td><td><b>${vn1(r.s10)}</b></td></tr>`).join('') + '</tbody></table></div>';
+  const rows = cardScore(s), nhom = rows.nhom, maxP = rows.maxP, N = nhom.length, B = buocPhien(s);
+  const ten = i => { const b = B[nhom[i].ks[0]]; return (s.cau ? { mc: 'I.', tf: 'II.', sa: 'III.' }[b.p] : 'C') + b.so; };
+  const keyStr = nhom.map(c => hienDA(c.p, c.keys));
+  const oCT = (r, i) => nhom[i].p === 'tf' ? `<br><small>${r.ct[i].dung} đúng · ${r.ct[i].sai} sai</small>` : '';
+  const tb = `<div class="adm-wrap"><table class="adm-table"><thead><tr><th>Thẻ</th><th>Họ và tên</th><th>SBD</th><th>Lớp</th>${keyStr.map((k, i) => `<th>${ten(i)}<br><small>${esc(k)}</small></th>`).join('')}<th>Số câu đúng</th><th>Điểm/${vnDiem(maxP)}</th><th>Điểm (thang 10)</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r.id}</td><td class="l">${esc(r.name)}</td><td>${esc(r.sbd)}</td><td>${esc(r.lop)}</td>${r.chi.map((c, i) => `<td class="mono ${c === keyStr[i] ? 'rv-ok' : c.replace(/[–_]/g, '') ? 'rv-no' : ''}">${esc(c)}${oCT(r, i)}</td>`).join('')}<td>${r.ok}/${N}</td><td>${vnDiem(r.pts)}</td><td><b>${vn1(r.s10)}</b></td></tr>`).join('') + '</tbody></table></div>';
   const avg = rows.length ? rows.reduce((a, r) => a + r.s10, 0) / rows.length : 0;
-  modal('cres', '🏁 Kết quả chấm bằng thẻ – ' + esc(s.title), `<p>Đáp án: <b class="mono">${s.key}</b> · ${rows.length} học sinh · Điểm trung bình <b>${vn1(r1(avg))}</b></p>` +
-    `<div class="qdist">${s.key.split('').map((c, i) => { const a = s.ans[i], n = Object.keys(a).length, ok = Object.values(a).filter(x => x === c).length; return `<span title="Câu ${i + 1}">C${i + 1}: ${n ? Math.round(ok / n * 100) : 0}%</span>`; }).join('')}</div>` + tb,
+  modal('cres', '🏁 Kết quả chấm bằng thẻ – ' + esc(s.title), `<p>Đáp án: <b class="mono">${esc(keyHien(s))}</b> · ${rows.length} học sinh · Điểm trung bình <b>${vn1(r1(avg))}</b> · tối đa ${vnDiem(maxP)} điểm</p>` +
+    (s.cau ? '<p class="note">Nhiều lựa chọn 0,25 điểm/câu. Đúng sai (A = Đúng, B = Sai): 1 ý đúng 0,0625 – 2 ý 0,125 – 3 ý 0,25 – 4 ý 0,5 điểm. Trả lời ngắn: đúng toàn bộ kí tự 0,25 điểm, sai một kí tự 0 điểm (? = cặp thẻ không thành kí tự, _ = thiếu lượt).</p>' : '') +
+    `<div class="qdist">${keyStr.map((k, i) => { const co = rows.filter(r => r.chi[i].replace(/[–_]/g, '')), ok = co.filter(r => r.chi[i] === k).length; return `<span title="${ten(i)}">${ten(i)}: ${co.length ? Math.round(ok / co.length * 100) : 0}%</span>`; }).join('')}</div>` + tb,
     `<button class="btn" id="crA">📈 Phân tích câu hỏi</button><button class="btn" id="crX">⬇ Excel</button><button class="btn" id="crBack">📷 Quét tiếp</button><button class="btn main" id="crSave">💾 Lưu vào kết quả${NET.kind() !== 'local' ? ' & gửi máy chủ' : ''}</button>`);
   $('#crBack').onclick = () => { closeModal('cres'); openScanner(s); };
   $('#crA').onclick = () => analysisModal(s);
-  $('#crX').onclick = () => download(buildXlsx({ name: 'ChamThe', title: 'KẾT QUẢ CHẤM BẰNG THẺ ABCD – ' + s.title, sub: ['Đáp án: ' + s.key + ' · Xuất lúc ' + fmtStamp(new Date().toISOString())],
-    head: ['Thẻ', 'Họ và tên', 'Số báo danh', 'Lớp', 'Trường', 'Bài làm', 'Số câu đúng', 'Số câu', 'Điểm thang 10'], widths: [6, 26, 12, 8, 22, 24, 11, 8, 12],
-    rows: rows.map(r => [r.id, r.name, r.sbd, r.lop, r.truong, r.ans, r.ok, N, r.s10]) }), 'ChamThe_' + s.title.replace(/[^\wÀ-ỹ]+/g, '_') + '.xlsx');
+  $('#crX').onclick = () => download(buildXlsx({ name: 'ChamThe', title: 'KẾT QUẢ CHẤM BẰNG THẺ ABCD – ' + s.title, sub: ['Đáp án: ' + keyHien(s) + ' · Xuất lúc ' + fmtStamp(new Date().toISOString())],
+    head: ['Thẻ', 'Họ và tên', 'Số báo danh', 'Lớp', 'Trường', ...keyStr.map((k, i) => ten(i) + ' (' + k + ')'), 'Số câu đúng', 'Số câu', 'Điểm', 'Điểm thang 10'], widths: [6, 26, 12, 8, 22, ...nhom.map(c => c.p === 'tf' ? 20 : 9), 11, 8, 8, 12],
+    rows: rows.map(r => [r.id, r.name, r.sbd, r.lop, r.truong, ...r.chi.map((c, i) => nhom[i].p === 'tf' ? `${c} (${r.ct[i].dung} đúng, ${r.ct[i].sai} sai)` : c), r.ok, N, r.pts, r.s10]) }), 'ChamThe_' + s.title.replace(/[^\wÀ-ỹ]+/g, '_') + '.xlsx');
   $('#crSave').onclick = async () => {
     const now = new Date().toISOString(), cur = store.get(LS_RES, []); let n = 0;
     for (const r of rows) { if (!r.done) continue; const rec = { id: 'C' + s.id + '_' + r.id, mode: 'card', topic: 'CARD', topicName: s.title, lang: 'vi', name: r.name, sbd: r.sbd, lop: r.lop, truong: r.truong,
-      p1: r.ok, p2: 0, p3: 0, score: r.ok, score10: r.s10, max: N, dur: 0, startAt: s.created, submitAt: now, warns: 0, auto: '', card: r.id, answers: r.ans, keyStr: s.key, schoolId: s.school || '', examSchool: s.school || '', examOwner: s.owner || '' };
+      p1: r.pts, p2: 0, p3: 0, score: r.pts, score10: r.s10, max: maxP, dur: 0, startAt: s.created, submitAt: now, warns: 0, auto: '', card: r.id, answers: r.ans, keyStr: s.key, schoolId: s.school || '', examSchool: s.school || '', examOwner: s.owner || '' };
       const i = cur.findIndex(x => x.id === rec.id); if (i >= 0) cur[i] = rec; else cur.push(rec); n++; NET.addResult(rec); }
     store.set(LS_RES, cur); toast(`✔ Đã lưu ${n} bài vào bảng kết quả`); closeModal('cres');
   };
@@ -405,10 +465,14 @@ function cardAdminHTML() {
     <div class="row"><select class="sel" id="kBK"><option value="">Thẻ trống – không ghi khối</option>${KH.filter(Boolean).map(k => `<option value="${k}">Thẻ trống – khối ${k}</option>`).join('')}</select><label>số từ <input type="number" class="num" id="kA" value="1" min="1" max="${CARD.MAXID}"> đến <input type="number" class="num" id="kB" value="40" min="1" max="${CARD.MAXID}"></label><button class="btn" id="kPrintBlank">🖨 In thẻ trống</button></div></fieldset>
   <fieldset class="fs"><legend>② Tạo phiên chấm</legend>
     <div class="form-grid"><label>Tên phiên<input id="kTitle" value="Kiểm tra nhanh ${new Date().toLocaleDateString('vi-VN')}"></label><label>Lớp được chấm${lopSel('kSLop').replace('</select>', '<option value="MULTI">☑ Chọn nhiều lớp…</option></select>')}</label>
-    <label>Nguồn câu hỏi<select id="kSrc"><option value="bank">Lấy câu nhiều lựa chọn từ ngân hàng đề (trình chiếu)</option><option value="key">Đề giấy – tự nhập dãy đáp án</option></select></label>
+    <label>Nguồn câu hỏi<select id="kSrc"><option value="bank">Lấy câu từ ngân hàng đề: nhiều lựa chọn, đúng sai, trả lời ngắn (trình chiếu)</option><option value="key">Đề giấy – tự nhập đáp án 3 phần (nhiều lựa chọn, đúng sai, trả lời ngắn)</option></select></label>
     <label id="kTopicL">Chủ đề<select id="kTopic">${ALLT().map(t => `<option value="${t.id}">${esc(t.name.vi)}</option>`).join('')}${BANKS.GV ? `<option value="GV">📄 ${esc(gvTitle())}</option>` : ''}</select></label>
-    <label id="kNL">Số câu<input type="number" id="kN" value="10" min="1" max="40"></label>
-    <label id="kKeyL" hidden>Dãy đáp án (mỗi chữ một câu, ví dụ ABDCA…)<input id="kKey" placeholder="ABCDABCDAB"></label></div>
+    <label id="kNL">Số câu nhiều lựa chọn (Phần I)<input type="number" id="kN" value="10" min="1" max="40"></label>
+    <label id="kNDSL">Số câu đúng sai (Phần II – mỗi câu 4 lượt: A = Đúng, B = Sai)<input type="number" id="kNDS" value="2" min="0" max="10"></label>
+    <label id="kNTLL">Số câu trả lời ngắn (Phần III – mỗi kí tự 2 lượt theo bảng mã)<input type="number" id="kNTL" value="2" min="0" max="10"></label>
+    <label id="kKeyL" hidden>Phần I – nhiều lựa chọn: dãy đáp án (mỗi chữ một câu, ví dụ ABDCA…)<input id="kKey" placeholder="ABCDABCDAB"></label>
+    <label id="kKeyDSL" hidden>Phần II – đúng sai: mỗi câu 4 ý Đ/S, các câu cách nhau dấu cách (giơ A = Đúng, B = Sai)<input id="kKeyDS" placeholder="ĐSĐS SSĐĐ"></label>
+    <label id="kKeyTLL" hidden>Phần III – trả lời ngắn: đáp án tối đa 4 kí tự (0–9 , -), các câu cách nhau dấu cách<input id="kKeyTL" placeholder="1357 1,5 -2"></label></div>
     <div id="kMulti" class="lopbox" hidden><p class="note">Đánh dấu các lớp cần chấm (có thể chọn cả khối rồi bỏ bớt lớp):</p>${lopChecklist(R)}<p class="note" id="kMultiN"></p></div>
     <div class="row"><button class="btn main" id="kNew">➕ Tạo phiên mới</button></div></fieldset>
   <fieldset class="fs"><legend>③ Phiên hiện tại</legend><div id="kCur">${s ? '' : '<p class="note">Chưa có phiên nào.</p>'}</div></fieldset>
@@ -416,7 +480,7 @@ function cardAdminHTML() {
     <li>Đưa file phần mềm lên web (https) – ví dụ GitHub Pages, Netlify; nhập địa chỉ ở thẻ <b>🔗 Phát đề</b>. Camera chỉ hoạt động khi trang mở bằng https.</li>
     <li>Trên máy tính: tạo phiên → bấm <b>📱 Mã QR cho điện thoại</b>. Dùng camera điện thoại quét mã → trang mở thẳng chế độ quét (nhập mật khẩu quản trị).</li>
     <li>Điện thoại cần có danh sách học sinh để hiện họ tên: dùng bản HTML đã gắn cấu hình (thẻ ☁️) hoặc kết nối Firebase/Google Sheets.</li>
-    <li>Mỗi câu: học sinh giơ thẻ → giáo viên lia điện thoại chậm qua cả lớp (cách 1–6 m). Khung <b style="color:#00a152">xanh</b> = đã ghi nhận. Bấm ▶ để sang câu tiếp.</li>
+    <li>Mỗi lượt: học sinh giơ thẻ → giáo viên lia điện thoại chậm qua cả lớp (cách 1–6 m). Khung <b style="color:#00a152">xanh</b> = đã ghi nhận. Quét xong học sinh hạ thẻ, bấm <b>Câu tiếp ▶</b> (máy tạm dừng), khi các em giơ thẻ câu mới bấm <b>📷 Quét</b>. Câu đúng sai: 4 lượt (A = Đúng, B = Sai). Câu trả lời ngắn: mỗi kí tự 2 lượt theo bảng mã.</li>
     <li>Xong bấm <b>🏁 Chấm điểm</b> → xem điểm từng em → <b>Lưu</b> (nếu có máy chủ, máy tính bấm "Lấy kết quả từ máy chủ" sẽ thấy ngay) hoặc tải Excel.</li></ol></details>`;
 }
 /* Giá trị "Lớp được chấm" khi tạo phiên: một lớp, cả khối, tất cả, hoặc nhiều lớp 'M:6/1|6/2' */
@@ -426,7 +490,7 @@ function kSLopVal() {
   return L.length === 1 ? L[0] : 'M:' + L.join('|');
 }
 function cardAdminBind() {
-  const swap = () => { const b = $('#kSrc').value === 'bank'; $('#kTopicL').hidden = $('#kNL').hidden = !b; $('#kKeyL').hidden = b; };
+  const swap = () => { const b = $('#kSrc').value === 'bank'; $('#kTopicL').hidden = $('#kNL').hidden = $('#kNDSL').hidden = $('#kNTLL').hidden = !b; $('#kKeyL').hidden = $('#kKeyDSL').hidden = $('#kKeyTLL').hidden = b; };
   $('#kSrc').onchange = swap; swap();
   const mSwap = () => { const on = $('#kSLop').value === 'MULTI'; $('#kMulti').hidden = !on; };
   const mCnt = () => { const L = lopDaChon($('#kMulti')), R = rosterAll(); $('#kMultiN').textContent = L.length ? `Đã chọn ${L.length} lớp · ${R.filter(r => L.includes(r.lop)).length} học sinh` : 'Chưa chọn lớp nào.'; };
@@ -436,7 +500,7 @@ function cardAdminBind() {
   const drawCur = () => {
     const s = store.get(LS_CSES, null); if (!s) return;
     const done = s.ans.filter(a => Object.keys(a).length).length;
-    $('#kCur').innerHTML = `<p><b>${esc(s.title)}</b> · ${s.key.length} câu · Lớp: ${esc(lopTen(s.lop))} · Đã quét ${done}/${s.key.length} câu · Đáp án: <span class="mono">${s.key}</span></p>
+    $('#kCur').innerHTML = `<p><b>${esc(s.title)}</b> · ${soCau(s)} câu · Lớp: ${esc(lopTen(s.lop))} · Đã quét ${done}/${s.key.length} lượt · Đáp án: <span class="mono">${esc(keyHien(s))}</span></p>
       <div class="row">${s.qs ? '<button class="btn main" id="kProj">🖥 Trình chiếu câu hỏi</button>' : ''}<button class="btn warm" id="kScan">📷 Quét thẻ trên máy này</button><button class="btn" id="kQR">📱 Mã QR cho điện thoại</button><button class="btn" id="kRes">🏁 Xem điểm</button></div>`;
     if (s.qs) $('#kProj').onclick = () => projector(s, 0);
     $('#kScan').onclick = () => { closeModal('admin'); openScanner(s); };
@@ -445,7 +509,7 @@ function cardAdminBind() {
   };
   drawCur();
   $('#kNew').onclick = async () => {
-    try { const s = newSession({ title: $('#kTitle').value.trim(), src: $('#kSrc').value, topic: $('#kTopic').value, nq: clamp(+$('#kN').value || 10, 1, 40), key: $('#kKey').value, lop: kSLopVal() });
+    try { const s = newSession({ title: $('#kTitle').value.trim(), src: $('#kSrc').value, topic: $('#kTopic').value, nq: clamp(+$('#kN').value || 10, 1, 40), nds: clamp(+$('#kNDS').value || 0, 0, 10), ntl: clamp(+$('#kNTL').value || 0, 0, 10), key: $('#kKey').value, keyDS: $('#kKeyDS').value, keyTL: $('#kKeyTL').value, lop: kSLopVal() });
       const old = store.get(LS_CSES, null); if (old && old.ans.some(a => Object.keys(a).length) && !await confirmBox('Tạo phiên mới?', 'Phiên cũ đã có dữ liệu quét. Hãy lưu kết quả phiên cũ trước (🏁 Xem điểm → Lưu). Vẫn tạo phiên mới?', 'Tạo mới')) return;
       store.set(LS_CSES, s); drawCur(); toast('✔ Đã tạo phiên chấm'); } catch (e) { toast('✘ ' + e.message); }
   };

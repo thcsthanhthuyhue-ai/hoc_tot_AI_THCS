@@ -570,8 +570,8 @@ async function githubZip(fbcfg) {
 let CARD_R = null; // danh sách học sinh dùng cho thẻ (chế độ thành phố: theo trường)
 async function cardRosterFor(s) { if (CITY.on() && s && s.school) { CARD_R = await CITY.roster(s.school).catch(() => []); } else CARD_R = null; return CARD_R; }
 const LIVE = {
-  toDoc(s) { return { school: s.school, owner: s.owner || '', title: s.title, key: s.key, lop: s.lop, topic: s.topic || '', qs: JSON.stringify(s.qs || null), cur: s.cur || 0, ans: JSON.stringify(s.ans), created: s.created, upd: Date.now() }; },
-  fromDoc(d) { return { id: d._id, cloud: true, school: d.school, owner: d.owner, title: d.title, key: d.key, lop: d.lop, topic: d.topic, qs: JSON.parse(d.qs || 'null'), cur: d.cur || 0, ans: JSON.parse(d.ans || '[]'), created: d.created, upd: d.upd }; },
+  toDoc(s) { return { school: s.school, owner: s.owner || '', title: s.title, key: s.key, lop: s.lop, topic: s.topic || '', qs: JSON.stringify(s.qs || null), cau: JSON.stringify(s.cau || null), cur: s.cur || 0, ans: JSON.stringify(s.ans), created: s.created, upd: Date.now() }; },
+  fromDoc(d) { return { id: d._id, cloud: true, school: d.school, owner: d.owner, title: d.title, key: d.key, lop: d.lop, topic: d.topic, qs: JSON.parse(d.qs || 'null'), cau: JSON.parse(d.cau || 'null'), cur: d.cur || 0, ans: JSON.parse(d.ans || '[]'), created: d.created, upd: d.upd }; },
   async create(s) { s.cloud = true; s.school = CITY.isSuper() ? (CADM.sch && CADM.sch !== 'ALL' ? CADM.sch : '') : CITY.school(); s.owner = CITY.U.uid; s.cur = 0; if (!s.school) throw new Error('Quản trị tổng: hãy chọn một trường trước.'); await CITY.create('live', s.id, LIVE.toDoc(s)); return s; },
   async pull(id) { const d = await CITY.get('live/' + id, await CITY.token()); return d ? LIVE.fromDoc(d) : null; },
   async list() { const sid = CITY.isSuper() ? (CADM.sch && CADM.sch !== 'ALL' ? CADM.sch : null) : CITY.school(); if (!sid) return []; return (await CITY.query('live', [['school', '==', sid]], await CITY.token())).map(LIVE.fromDoc).sort((a, b) => String(b.created).localeCompare(a.created)); },
@@ -628,13 +628,13 @@ async function cLive(box, ctx) {
     try {
       const src = $('#kSrc').value, topic = $('#kTopic').value;
       if (src === 'bank' && /^EX_/.test(topic) && !BANKS[topic]) { const e = E.find(x => 'EX_' + x._id === topic); installExam(e, await CITY.examBank(e._id)); }
-      const s = newSession({ title: $('#kTitle').value.trim(), src, topic, nq: clamp(+$('#kN').value || 10, 1, 40), key: $('#kKey').value, lop: kSLopVal() });
+      const s = newSession({ title: $('#kTitle').value.trim(), src, topic, nq: clamp(+$('#kN').value || 10, 1, 40), nds: clamp(+$('#kNDS').value || 0, 0, 10), ntl: clamp(+$('#kNTL').value || 0, 0, 10), key: $('#kKey').value, keyDS: $('#kKeyDS').value, keyTL: $('#kKeyTL').value, lop: kSLopVal() });
       await LIVE.create(s); toast('✔ Đã tạo phiên – điện thoại giáo viên sẽ thấy phiên này'); drawList();
     } catch (e) { toast('✘ ' + e.message); }
   };
   async function drawList() {
     let L = []; try { L = await LIVE.list(); } catch (e) { $('#lvList').innerHTML = `<p class="rv-no">✘ ${esc(e.message)}</p>`; return; }
-    $('#lvList').innerHTML = L.length ? L.map(s => `<div class="gvses"><div class="gvinfo"><b>${esc(s.title)}</b><small>Lớp: ${esc(lopTen(s.lop))} · ${s.key.length} câu · đã quét ${s.ans.filter(a => Object.keys(a).length).length} câu · ${fmtStamp(s.created)}</small></div>
+    $('#lvList').innerHTML = L.length ? L.map(s => `<div class="gvses"><div class="gvinfo"><b>${esc(s.title)}</b><small>Lớp: ${esc(lopTen(s.lop))} · ${soCau(s)} câu · đã quét ${s.ans.filter(a => Object.keys(a).length).length}/${s.key.length} lượt · ${fmtStamp(s.created)}</small></div>
       <div class="row gvbtn"><button class="btn warm" data-q="${s.id}">📷 Quét</button>${s.qs ? `<button class="btn main sm" data-p="${s.id}">🖥 Trình chiếu</button>` : `<button class="btn main sm" data-p="${s.id}">📊 Theo dõi</button>`}<button class="btn sm" data-a="${s.id}">📈</button><button class="btn sm" data-r="${s.id}">🏁 Điểm</button><button class="btn ghost sm" data-d="${s.id}">🗑</button></div></div>`).join('') : '<p class="note">Chưa có phiên nào.</p>';
     const get = async id => { const s = await LIVE.pull(id); await cardRosterFor(s); if (s.topic && /^EX_/.test(s.topic) && !BANKS[s.topic]) { const e = E.find(x => 'EX_' + x._id === s.topic); if (e) installExam(e, await CITY.examBank(e._id)); } return s; };
     $$('#lvList [data-p]').forEach(b => b.onclick = async () => { const s = await get(b.dataset.p); closeModal('admin'); liveProjector(s); });
@@ -651,10 +651,10 @@ function liveProjector(s) {
   clearInterval(PJ && PJ.t); PJ = { s, show: false, key: false };
   const total = () => sesStudents(s).length;
   const draw = () => {
-    const k = s.cur || 0, x = s.qs && s.qs[k], it = x && item(x);
-    const q = it ? `<p class="pj-q">${texify(tr(it.q))}</p>${IMG(it.img)}<div class="pj-os">${x.perm.map((oi, j) => `<div class="pj-o ${PJ.key && 'ABCD'[j] === s.key[k] ? 'right' : ''}"><b>${'ABCD'[j]}</b><span>${texify(tr(it.o[oi]))}</span></div>`).join('')}</div>` : `<p class="pj-q">Câu ${k + 1} (đề giấy)</p>`;
-    const ov = modal('proj', `🖥 ${esc(s.title)} – Câu ${k + 1}/${s.key.length}`, `<div class="pj ${PJ.show ? 'withstats' : ''}"><div>${q}<p class="pj-hint">🪪 Giơ thẻ: xoay chữ cái em chọn lên <b>phía trên</b>.</p>${PJ.key ? `<div class="pj-key">✔ Đáp án đúng: <b>${s.key[k]}</b></div>` : ''}</div>${PJ.show ? `<div class="pj-st">${statsHTML(s, k, total())}</div>` : `<div class="pj-live">👥 Đã nhận <b>${Object.keys(s.ans[k] || {}).length}</b>${total() ? '/' + total() : ''} thẻ</div>`}</div>`,
-      `<button class="btn ghost" id="pjPrev" ${k ? '' : 'disabled'}>◀</button><button class="btn" id="pjSt">📊 ${PJ.show ? 'Ẩn' : 'Hiện'} thống kê</button><button class="btn" id="pjK">👁 ${PJ.key ? 'Ẩn' : 'Hiện'} đáp án</button><button class="btn" id="pjA">📈 Phân tích</button><button class="btn" id="pjR">🏁 Điểm</button><button class="btn main" id="pjNext" ${k < s.key.length - 1 ? '' : 'disabled'}>▶</button>`);
+    const k = s.cur || 0, x = s.qs && s.qs[nhanBuoc(s, k).b.qi];
+    const q = x ? cauTrinhChieu(s, k, PJ.key) : `<p class="pj-q">${esc(nhanBuoc(s, k).chinh)} (đề giấy)</p>${nhanBuoc(s, k).phu ? `<p class="pj-q tfy">${esc(nhanBuoc(s, k).phu)}</p>` : ''}${nhanBuoc(s, k).b.p === 'sa' ? bangMaHTML(true) : ''}`;
+    const ov = modal('proj', `🖥 ${esc(s.title)} – Câu ${k + 1}/${s.key.length}`, `<div class="pj ${PJ.show ? 'withstats' : ''}"><div><div class="pj-so">${s.cau ? esc(nhanBuoc(s, k).chinh) : 'Câu số ' + (k + 1)}<small> · lượt ${k + 1}/${s.key.length}</small></div>${q}<p class="pj-hint">🪪 Giơ thẻ: xoay chữ cái em chọn lên <b>phía trên</b>.</p>${PJ.key ? `<div class="pj-key">✔ Đáp án đúng: <b>${s.key[k]}</b></div>` : ''}</div>${PJ.show ? `<div class="pj-st">${statsHTML(s, k, total())}</div>` : `<div class="pj-live">👥 Đã nhận <b>${Object.keys(s.ans[k] || {}).length}</b>${total() ? '/' + total() : ''} thẻ</div>`}</div>`,
+      `<button class="btn ghost" id="pjPrev" ${k ? '' : 'disabled'}>◀</button><button class="btn" id="pjSt">📊 ${PJ.show ? 'Ẩn' : 'Hiện'} thống kê</button><button class="btn" id="pjK">👁 ${PJ.key ? 'Ẩn' : 'Hiện'} đáp án</button><button class="btn" id="pjA">📈 Phân tích</button><button class="btn" id="pjR">🏁 Điểm</button><button class="btn main" id="pjNext" ${k < s.key.length - 1 ? '' : 'disabled'}>Câu tiếp ▶</button>`);
     ov.classList.add('projector');
     const go = d => { s.cur = clamp(k + d, 0, s.key.length - 1); PJ.key = false; LIVE.push(s, 'cur'); PJ.lastLocal = Date.now(); draw(); };
     $('#pjPrev').onclick = () => go(-1); $('#pjNext').onclick = () => go(1);
@@ -681,7 +681,7 @@ async function teacherApp() {
   const body = $('#gvBody');
   if (!CITY.on()) {
     const s = store.get(LS_CSES, null);
-    body.innerHTML = `<p class="note">Phần mềm đang ở chế độ máy đơn (chưa kết nối Firebase) nên điện thoại không nhận được phiên từ máy tính. Có thể tạo phiên và quét ngay trên điện thoại này.</p>${s ? `<p>Phiên hiện tại: <b>${esc(s.title)}</b> (${s.key.length} câu)</p><div class="row"><button class="btn warm" id="gvScanL">📷 Quét thẻ</button><button class="btn" id="gvResL">🏁 Điểm</button><button class="btn" id="gvAnL">📈 Phân tích</button></div>` : ''}<div class="row"><button class="btn main" id="gvAdm">⚙️ Tạo phiên (quản trị)</button></div>`;
+    body.innerHTML = `<p class="note">Phần mềm đang ở chế độ máy đơn (chưa kết nối Firebase) nên điện thoại không nhận được phiên từ máy tính. Có thể tạo phiên và quét ngay trên điện thoại này.</p>${s ? `<p>Phiên hiện tại: <b>${esc(s.title)}</b> (${soCau(s)} câu)</p><div class="row"><button class="btn warm" id="gvScanL">📷 Quét thẻ</button><button class="btn" id="gvResL">🏁 Điểm</button><button class="btn" id="gvAnL">📈 Phân tích</button></div>` : ''}<div class="row"><button class="btn main" id="gvAdm">⚙️ Tạo phiên (quản trị)</button></div>`;
     if (s) { $('#gvScanL').onclick = () => openScanner(s); $('#gvResL').onclick = () => cardResults(s); $('#gvAnL').onclick = () => analysisModal(s); }
     $('#gvAdm').onclick = () => openAdmin(); return;
   }
@@ -696,7 +696,7 @@ async function teacherApp() {
   $('#gvRf').onclick = () => teacherApp();
   $('#gvNew').onclick = () => openCityAdmin('live');
   let L = []; try { L = await LIVE.list(); } catch (e) { $('#gvList').innerHTML = `<p class="rv-no">✘ ${esc(e.message)}</p>`; return; }
-  $('#gvList').innerHTML = L.length ? L.map(s => `<div class="gvses"><div><b>${esc(s.title)}</b><small>${s.key.length} câu · ${s.lop === 'ALL' ? 'tất cả lớp' : /^[KM]:/.test(s.lop) ? esc(lopTen(s.lop)) : 'lớp ' + esc(s.lop)} · ${fmtStamp(s.created)}</small></div><div class="row"><button class="btn warm" data-s="${s.id}">📷 Quét</button><button class="btn sm" data-a="${s.id}">📈</button><button class="btn sm" data-r="${s.id}">🏁</button></div></div>`).join('') : '<p class="note">Chưa có phiên nào. Bấm "Tạo phiên" (hoặc tạo trên máy tính ở 🔐 Quản trị → 🪪 Lớp học tương tác).</p>';
+  $('#gvList').innerHTML = L.length ? L.map(s => `<div class="gvses"><div><b>${esc(s.title)}</b><small>${soCau(s)} câu · ${s.lop === 'ALL' ? 'tất cả lớp' : /^[KM]:/.test(s.lop) ? esc(lopTen(s.lop)) : 'lớp ' + esc(s.lop)} · ${fmtStamp(s.created)}</small></div><div class="row"><button class="btn warm" data-s="${s.id}">📷 Quét</button><button class="btn sm" data-a="${s.id}">📈</button><button class="btn sm" data-r="${s.id}">🏁</button></div></div>`).join('') : '<p class="note">Chưa có phiên nào. Bấm "Tạo phiên" (hoặc tạo trên máy tính ở 🔐 Quản trị → 🪪 Lớp học tương tác).</p>';
   const get = async id => { const s = await LIVE.pull(id); await cardRosterFor(s); return s; };
   $$('#gvList [data-s]').forEach(b => b.onclick = async () => openScanner(await get(b.dataset.s)));
   $$('#gvList [data-a]').forEach(b => b.onclick = async () => analysisModal(await get(b.dataset.a)));
