@@ -202,7 +202,7 @@ function hopInThe() {
       <div class="row"><label>Từ số <input type="number" class="num" id="itA" value="1" min="1" max="${CARD.MAXID}"></label><label>đến <input type="number" class="num" id="itB" value="40" min="1" max="${CARD.MAXID}"></label>
       <label>Ghi chú trên thẻ <input class="inp" id="itG" value="Rung chuông vàng AI" style="max-width:220px"></label></div></fieldset>
     <fieldset class="fs"><legend>② In thẻ có họ tên theo danh sách học sinh</legend>${R.length ? `<select class="sel" id="itL"><option value="">— không dùng —</option>${lops.map(l => `<option value="${esc(l)}">Lớp ${esc(l)}</option>`).join('')}</select>` : '<p class="note">Chưa có danh sách – vào 🔐 Quản trị → 👥 Danh sách HS để tải lên (có cột Số thẻ).</p>'}</fieldset>
-    <label>Số thẻ trên một trang A4 <select class="sel" id="itP"><option value="1">1 thẻ (17 cm – hội trường rất lớn)</option><option value="2" selected>2 thẻ (12,6 cm – hội trường)</option><option value="4">4 thẻ (9,2 cm – lớp học)</option><option value="6">6 thẻ (8,4 cm – lớp nhỏ)</option></select></label>
+    <label>Số thẻ trên một trang A4 <select class="sel" id="itP"><option value="1">1 thẻ (17 cm – hội trường rất lớn, kèm bảng mã ở dưới)</option><option value="2" selected>2 thẻ (12,6 cm – hội trường)</option><option value="4">4 thẻ (9,2 cm – lớp học)</option><option value="6">6 thẻ (8,4 cm – lớp nhỏ)</option></select></label>
     <p class="note">💡 Mặt sau thẻ có thể dán <b>bảng mã kí tự</b> (0–9, dấu phẩy, dấu trừ – nút bên dưới) để học sinh trả lời câu trả lời ngắn.</p>`,
     `<button class="btn" id="itMa">🔢 In bảng mã chữ số</button><button class="btn main" id="itGo">🖨 In thẻ</button>`, true);
   $('#itMa').onclick = inBangMa;
@@ -216,11 +216,12 @@ function hopInThe() {
 }
 function printCardsGhi(a, b, per, ghi) {
   const sz = { 1: '17cm', 2: '12.6cm', 4: '9.2cm', 6: '8.4cm' }[per] || '12.6cm', cols = per >= 4 ? 2 : 1;
-  let cards = ''; for (let id = a; id <= b; id++) cards += `<div class="cd">${CARD.svg(id, (ghi ? ghi + ' – ' : '') + 'Thẻ số ' + id)}</div>`;
+  const cards = []; for (let id = a; id <= b; id++) cards.push(`<div class="cd">${CARD.svg(id, (ghi ? ghi + ' – ' : '') + 'Thẻ số ' + id)}</div>`);
   const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Thẻ tương tác ${a}–${b}</title><style>@page{size:A4;margin:10mm}body{margin:0;font-family:Arial,sans-serif}
 .bar{padding:10px;background:#c2185b;color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar button{font-size:16px;padding:8px 14px;border:0;border-radius:8px;cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(${cols},${sz});gap:${per >= 4 ? '4mm' : '8mm'};justify-content:center;padding:6mm 0}.cd{width:${sz};height:${sz};break-inside:avoid;page-break-inside:avoid}.cd svg{width:100%;height:100%}
-@media print{.bar{display:none}}</style></head><body><div class="bar"><b>🪪 Thẻ số ${a} – ${b} (${b - a + 1} thẻ)</b><button onclick="print()">🖨 In</button><span>Giấy bìa cứng, tỉ lệ 100%, không co giãn.</span></div><div class="grid">${cards}</div></body></html>`;
+${CSS_MOT_THE}
+@media print{.bar{display:none}}</style></head><body><div class="bar"><b>🪪 Thẻ số ${a} – ${b} (${b - a + 1} thẻ)</b><button onclick="print()">🖨 In</button><span>Giấy bìa cứng, tỉ lệ 100%, không co giãn.${per === 1 ? ' Mỗi trang: thẻ ở trên, bảng mã hàng – cột ở dưới.' : ''}</span></div>${gopTrang(cards, per)}</body></html>`;
   const w = window.open('', '_blank'); if (!w) { download(new Blob([html], { type: 'text/html;charset=utf-8' }), `The_tuong_tac_${a}-${b}.html`); return toast('Đã tải file thẻ về máy – mở file để in.'); }
   w.document.open(); w.document.write(html); w.document.close();
 }

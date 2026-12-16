@@ -220,10 +220,52 @@ function lopChecklistBind(box, onChange) {
 const lopDaChon = box => $$('input[data-l]:checked', box).map(c => c.dataset.l);
 
 /* ---------- IN THẺ ---------- */
+/* Bảng mã HÀNG – CỘT (trắng đen) in ngay dưới thẻ khi chọn "1 thẻ / trang A4":
+   nửa trên trang là thẻ A–B–C–D, nửa dưới là bảng mã + hướng dẫn – học sinh cầm một tờ là đủ. */
+function bangMaInSVG() {
+  const F = 'font-family="Arial,sans-serif"';
+  const T = (x, y, s, t, o = '') => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central" ${F} ${o}>${t}</text>`;
+  const BOX = (x, y, w, h, fill = '#fff', sw = 4, rx = 14) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="#000" stroke-width="${sw}"/>`;
+  const KT = [['0', '1', '2', '3'], ['4', '5', '6', '7'], ['8', '9', ',', '–']], H = 'ABC', C = 'ABCD';
+  const x0 = 150, y0 = 205, cw = 225, ch = 150, gx = 12, gy = 12;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 900" class="bangma-in">`;
+  s += `<rect x="2" y="2" width="1896" height="896" fill="#fff" stroke="#000" stroke-width="3" stroke-dasharray="14 10"/>`;
+  s += T(950, 50, 50, 'BẢNG MÃ HÀNG – CỘT', 'font-weight="700"');
+  s += T(950, 100, 28, 'Câu trả lời ngắn: mỗi kí tự giơ thẻ 2 lượt – lượt 1 chọn HÀNG, lượt 2 chọn CỘT');
+  s += T(x0 + 2 * (cw + gx) - gx / 2, 145, 26, 'CỘT (lượt 2)', 'font-weight="700"');
+  C.split('').forEach((c, j) => { const x = x0 + j * (cw + gx); s += BOX(x, 165, cw, 34, '#000', 3, 10) + T(x + cw / 2, 182, 28, c, 'font-weight="700" fill="#fff"'); });
+  s += T(45, y0 + 1.5 * (ch + gy), 26, 'HÀNG (lượt 1)', `font-weight="700" transform="rotate(-90 45 ${y0 + 1.5 * (ch + gy)})"`);
+  KT.forEach((row, i) => {
+    const y = y0 + i * (ch + gy);
+    s += BOX(80, y, 58, ch, '#000', 3, 10) + T(109, y + ch / 2, 34, H[i], 'font-weight="700" fill="#fff"');
+    row.forEach((k, j) => { const x = x0 + j * (cw + gx); s += BOX(x, y, cw, ch) + T(x + cw / 2, y + 62, 84, k, 'font-weight="700"') + T(x + cw / 2, y + 125, 28, H[i] + C[j], 'font-weight="700" letter-spacing="4"'); });
+  });
+  // Ví dụ
+  const ex = 1110, ew = 760;
+  s += BOX(ex, 145, ew, 340, '#fff', 4, 18);
+  s += T(ex + ew / 2, 185, 32, 'VÍ DỤ: đáp án  –1,5', 'font-weight="700"');
+  [['–', 'C D'], ['1', 'A B'], [',', 'C C'], ['5', 'B B']].forEach(([k, m], i) => {
+    const y = 220 + i * 52; s += BOX(ex + 70, y, 110, 42, '#fff', 3, 8) + T(ex + 125, y + 21, 32, k, 'font-weight="700"') + T(ex + 260, y + 21, 32, '→') + BOX(ex + 330, y, 200, 42, '#000', 3, 8) + T(ex + 430, y + 21, 30, m, 'font-weight="700" fill="#fff" letter-spacing="6"') + T(ex + 640, y + 21, 22, `kí tự ${i + 1}`);
+  });
+  s += T(ex + ew / 2, 455, 24, '4 kí tự × 2 lượt = 8 lượt giơ thẻ');
+  // Hướng dẫn
+  s += BOX(ex, 500, ew, 385, '#fff', 4, 18) + T(ex + ew / 2, 535, 30, 'HƯỚNG DẪN GIƠ THẺ', 'font-weight="700"');
+  ['① Trắc nghiệm A, B, C, D: xoay thẻ cho chữ', ' của đáp án nằm ở phía TRÊN rồi giơ lên.', '② Đúng / Sai: A = Đúng, B = Sai.', '③ Trả lời ngắn (0–9, dấu phẩy, dấu trừ):', '    tra bảng bên trái, mỗi kí tự giơ 2 lượt.', '④ Giơ thẳng về phía giáo viên, giữ yên,', '    ngón tay không che ô đen.']
+    .forEach((t, i) => { s += `<text x="${ex + (t.startsWith(' ') ? 66 : 30)}" y="${580 + i * 43}" font-size="25" dominant-baseline="central" ${F}>${t}</text>`; });
+  s += T(80 + (x0 + 4 * (cw + gx) - 80) / 2, 750, 24, 'Ví dụ: số 6 → giơ B rồi C  ·  số 0 → A rồi A  ·  dấu phẩy → C rồi C');
+  s += T(80 + (x0 + 4 * (cw + gx) - 80) / 2, 800, 22, 'Gấp/cắt theo đường nét đứt nếu muốn dán bảng mã ra mặt sau thẻ.', 'font-style="italic"');
+  s += T(80 + (x0 + 4 * (cw + gx) - 80) / 2, 855, 22, 'Học tốt AI THCS  ·  Trường THCS Thanh Thủy');
+  return s + '</svg>';
+}
+/* CSS + khung trang cho chế độ 1 thẻ / trang A4 (thẻ 17 cm ở trên, bảng mã 19 × 9 cm ở dưới) */
+const CSS_MOT_THE = `.pg{width:19cm;margin:0 auto;padding-top:2mm;display:flex;flex-direction:column;align-items:center;gap:5mm;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}.pg .bm{width:19cm;height:9cm}.pg .bm svg{width:100%;height:100%;display:block}`;
+const trangMotThe = (cardHtml, bm) => `<div class="pg">${cardHtml}<div class="bm">${bm}</div></div>`;
+const gopTrang = (cards, per) => { if (per !== 1) return `<div class="grid">${cards.join('')}</div>`; const bm = bangMaInSVG(); return cards.map(c => trangMotThe(c, bm)).join(''); };
+
 function printCards({ ids, per }) {
   ids = ids.map(x => typeof x === 'number' ? { id: x } : x);
   const R = rosterAll(), sz = { 1: '17cm', 2: '12.6cm', 4: '9.2cm', 6: '8.4cm' }[per] || '12.6cm';
-  const cards = ids.map(({ id, r: s, khoi }) => { const k = s ? s.khoi : khoi; const lb = s ? `${s.name}${s.lop ? ' – ' + s.lop : ''}` : (k ? 'Khối ' + k + ' – ' : '') + 'Thẻ số ' + id; return `<div class="cd">${CARD.svg(id, lb, { khoi: k })}</div>`; }).join('');
+  const cards = ids.map(({ id, r: s, khoi }) => { const k = s ? s.khoi : khoi; const lb = s ? `${s.name}${s.lop ? ' – ' + s.lop : ''}` : (k ? 'Khối ' + k + ' – ' : '') + 'Thẻ số ' + id; return `<div class="cd">${CARD.svg(id, lb, { khoi: k })}</div>`; });
   const cols = per >= 4 ? 2 : 1;
   const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Thẻ trả lời ABCD – Học tốt AI THCS</title><style>
 @page{size:A4;margin:10mm}body{margin:0;font-family:Arial,sans-serif}
@@ -231,10 +273,11 @@ function printCards({ ids, per }) {
 .grid{display:grid;grid-template-columns:repeat(${cols},${sz});gap:${per >= 4 ? '4mm' : '8mm'};justify-content:center;padding:6mm 0}
 .cd{width:${sz};height:${sz};page-break-inside:avoid;break-inside:avoid}.cd svg{width:100%;height:100%;display:block}
 .guide{max-width:18cm;margin:6mm auto;font-size:13px;line-height:1.5}
+${CSS_MOT_THE}
 @media print{.bar,.guide{display:none}}</style></head><body>
-<div class="bar"><b>🪪 ${ids.length} thẻ trả lời</b><button onclick="print()">🖨 In thẻ</button><span>Nên in trên giấy cứng (bìa A4), không co giãn (tỉ lệ 100%).</span></div>
+<div class="bar"><b>🪪 ${ids.length} thẻ trả lời</b><button onclick="print()">🖨 In thẻ</button><span>Nên in trên giấy cứng (bìa A4), không co giãn (tỉ lệ 100%).${per === 1 ? ' Mỗi trang: thẻ ở trên, bảng mã hàng – cột ở dưới. Lưu PDF: chọn máy in “Lưu dưới dạng PDF”.' : ''}</span></div>
 <div class="guide"><b>Cách dùng:</b> mỗi học sinh giữ đúng thẻ có số và tên của mình. Khi trả lời, xoay thẻ sao cho <b>chữ cái của đáp án (A, B, C hoặc D) nằm ở phía TRÊN</b>, giơ thẻ thẳng về phía giáo viên, che ngón tay ngoài khung đen. Giáo viên dùng điện thoại quét một lượt cả lớp.</div>
-<div class="grid">${cards}</div></body></html>`;
+${gopTrang(cards, per)}</body></html>`;
   const w = window.open('', '_blank');
   if (!w) { download(new Blob([html], { type: 'text/html;charset=utf-8' }), 'The_tra_loi_ABCD.html'); toast('Trình duyệt chặn cửa sổ mới – đã tải file thẻ về máy, hãy mở file đó để in.'); return; }
   w.document.open(); w.document.write(html); w.document.close();
@@ -460,7 +503,7 @@ function cardAdminHTML() {
   return `<p><b>Chấm nhanh bằng thẻ A–B–C–D</b> cho lớp học sinh không có điện thoại: mỗi em một thẻ in sẵn (mã riêng). Khi trả lời, học sinh xoay thẻ để chữ cái mình chọn ở <b>phía trên</b> và giơ lên; giáo viên mở camera điện thoại quét một lượt – phần mềm nhận ra từng thẻ, ghi đáp án, chấm điểm theo tên trong danh sách.</p>
   <fieldset class="fs"><legend>① In thẻ (làm một lần, dùng mãi)</legend>
     <p class="note"><b>Mỗi khối một bộ thẻ riêng</b> (tối đa ${CARD.MAXID} thẻ/khối): góc thẻ ghi <b>K6·25</b> = khối 6, thẻ số 25. Số thẻ lấy theo cột <b>Số thẻ</b> trong <b>👥 Danh sách HS</b>; em nào chưa có số sẽ được cấp tự động và <b>giữ cố định</b> – thêm, xoá, sắp xếp lại danh sách không làm lệch thẻ đã in. Học sinh chuyển đến: thêm vào danh sách (để trống cột Số thẻ) rồi chỉ in thẻ cho em đó. Phiên chấm chọn <b>một lớp</b> hoặc <b>cả khối</b>.</p>
-    <div class="row">${lopSel('kLop')}<select class="sel" id="kPer"><option value="2">2 thẻ / trang A4 (to, quét xa)</option><option value="1">1 thẻ / trang (hội trường)</option><option value="4">4 thẻ / trang</option><option value="6">6 thẻ / trang (nhỏ)</option></select>
+    <div class="row">${lopSel('kLop')}<select class="sel" id="kPer"><option value="2">2 thẻ / trang A4 (to, quét xa)</option><option value="1">1 thẻ / trang (hội trường, kèm bảng mã ở dưới)</option><option value="4">4 thẻ / trang</option><option value="6">6 thẻ / trang (nhỏ)</option></select>
       <button class="btn main" id="kPrint">🖨 In thẻ theo danh sách</button></div>
     <div class="row"><select class="sel" id="kBK"><option value="">Thẻ trống – không ghi khối</option>${KH.filter(Boolean).map(k => `<option value="${k}">Thẻ trống – khối ${k}</option>`).join('')}</select><label>số từ <input type="number" class="num" id="kA" value="1" min="1" max="${CARD.MAXID}"> đến <input type="number" class="num" id="kB" value="40" min="1" max="${CARD.MAXID}"></label><button class="btn" id="kPrintBlank">🖨 In thẻ trống</button></div></fieldset>
   <fieldset class="fs"><legend>② Tạo phiên chấm</legend>
