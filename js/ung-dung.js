@@ -273,8 +273,8 @@ const NET = {
     if (k === 'sheets') { const j = await NET.sheetGet({ action: count ? 'hit' : 'visits' }); return j.ok ? { total: j.total, today: j.today, server: true } : null; }
     if (k === 'firebase') {
       const tok = await NET.anonToken(), doc = `projects/${BK().fb.projectId}/databases/(default)/documents/stats/ai_visits`;
-      if (count) await NET.fs(`${NET.fsBase()}:commit`, { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: doc, fieldTransforms: [{ fieldPath: 'total', increment: { integerValue: String(+count) } }, { fieldPath: day, increment: { integerValue: String(+count) } }] } }] }) }, tok);
-      const j = await NET.fs(`${NET.fsBase()}/stats/ai_visits`, {}, tok); const f = j.fields || {};
+      if (count) await NET.fs(`${NET.fsBase()}:commit`, { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: doc, fieldTransforms: [{ fieldPath: 'total', increment: { integerValue: '1' } }, { fieldPath: day, increment: { integerValue: '1' } }] } }] }) }, tok);
+      const j = await NET.fs(`${NET.fsBase()}/stats/ai_visits`, {}, tok).catch(e => { if (/NOT_FOUND/.test(e.message)) return {}; throw e; }); const f = j.fields || {};
       return { total: +((f.total || {}).integerValue || 0), today: +((f[day] || {}).integerValue || 0), server: true };
     }
     return null;
@@ -292,12 +292,12 @@ async function countVisit() {
   updVisits();
   // Bộ đếm chung trên máy chủ. Nếu máy chủ tạm lỗi (ví dụ hết hạn mức) thì giữ số máy chủ gần nhất
   // và cộng dồn lượt chưa gửi; lần sau kết nối được sẽ gửi bù, nên số lượt không bị tụt hay mất.
-  const SRV = 'HTAI_THCS_visits_srv', c = store.get(SRV, null), cho = (+store.get('HTAI_THCS_visits_pending', 0) || 0) + (first ? 1 : 0);
+  const SRV = 'HTAI_THCS_visits_srv', c = store.get(SRV, null), cho = (+store.get('HTAI_THCS_visits_pending', 0) || 0) + (first ? 1 : 0); if (first) store.set('HTAI_THCS_visits_pending', cho);
   if (c) { VISITS = { total: c.total + cho, today: (c.day === day ? c.today : 0) + cho, server: true }; updVisits(); }
   try {
-    const s = await NET.hit(cho);
-    if (s) { store.set('HTAI_THCS_visits_pending', 0); store.set(SRV, { total: s.total, today: s.today, day }); VISITS = s; updVisits(); }
-  } catch (_) { store.set('HTAI_THCS_visits_pending', cho); }
+    let con = cho, s = null; do { s = await NET.hit(con ? 1 : 0); if (con) { con--; store.set('HTAI_THCS_visits_pending', con); } } while (con > 0 && cho - con < 5); // quy tắc máy chủ chỉ cho tăng từng lượt
+    if (s) { store.set('HTAI_THCS_visits_pending', con); store.set(SRV, { total: s.total, today: s.today, day }); VISITS = s; updVisits(); }
+  } catch (_) { store.set('HTAI_THCS_visits_pending', Math.min(cho, +store.get('HTAI_THCS_visits_pending', cho) || cho)); }
 }
 const visTotal = () => VISITS ? VISIT_BASE + VISITS.total : VISIT_BASE;
 function updVisits() { const b = $('#hdVisits'); if (b) b.innerHTML = `👁 <b>${visTotal().toLocaleString('vi-VN')}</b> <span class="hide-sm">${ui('visits')}</span>`; }
