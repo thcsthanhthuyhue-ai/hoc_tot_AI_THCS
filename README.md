@@ -17,8 +17,6 @@ Phần mềm hỗ trợ học, luyện tập, kiểm tra Trí tuệ nhân tạo 
 | 👩‍🏫 Giáo viên | Kiểm tra bằng thẻ, Điện thoại quét thẻ, Lớp học tương tác, In thẻ, Đề của giáo viên, Kết quả |
 | 🔐 Quản trị | Duyệt tài khoản, Danh sách học sinh, Cài đặt, Hướng dẫn |
 
-Lượt truy cập bắt đầu từ 12.243.
-
 ## Nội dung
 
 - 48 bài (4 khối × 12 bài), theo bộ sách *Giáo dục Trí tuệ nhân tạo (Nội dung cốt lõi)* lớp 6, 7, 8, 9 (NXB Đại học Huế, 2026).
