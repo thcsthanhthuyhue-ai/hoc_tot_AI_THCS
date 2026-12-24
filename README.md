@@ -30,6 +30,10 @@ Lượt truy cập bắt đầu từ 12.243.
 
 Mỗi phiên là một tài liệu Firestore `live/AI_…`. Máy tính ghi trạng thái (`st`) và danh sách (`ds`). Mỗi điện thoại nhận một ô `d1` … `d4` và chỉ ghi vào ô của mình nên không đè dữ liệu của nhau. Máy tính đọc khoảng mỗi giây và gộp. Đáp án đúng không được gửi xuống điện thoại.
 
+## Tài khoản demo cho ban giám khảo (`js/ban-demo.js`)
+
+Mở địa chỉ phần mềm thêm `#giamkhao`, hoặc bấm nút *Ban giám khảo* ở cuối trang chủ. Demo có đủ quyền Học sinh, Giáo viên, Quản trị trên dữ liệu mẫu lưu trong trình duyệt; không đọc, không ghi máy chủ thật. Mật khẩu do nhóm tác giả cung cấp, kho này chỉ lưu mã băm.
+
 ## Firebase
 
 `js/cau-hinh.js` đang dùng chung dự án Firebase với *Phòng học đa năng KHTN 6* (cùng tài khoản giáo viên, trường, danh sách lớp). Dữ liệu của phần mềm này có trường `app = "ai"`; lượt truy cập ở `stats/ai_visits`, cài đặt ở `config/ai_settings`. Muốn tách riêng: tạo dự án Firebase mới, dán `firestore.rules`, thay `apiKey`, `projectId`, `super` trong `js/cau-hinh.js`.

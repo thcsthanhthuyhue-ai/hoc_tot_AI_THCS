@@ -18,7 +18,7 @@ table.bangma th { background: #fce4ec; }
 table.bangma.to th, table.bangma.to td { font-size: 30px; padding: 8px 22px; }
 
 /* bảng điều khiển – trình chiếu toàn màn hình */
-#ttDK { position: fixed; inset: 0; z-index: 1500; background: #fff5f9; display: flex; flex-direction: column; }
+#ttDK { position: fixed; inset: 0; z-index: 150; background: #fff5f9; display: flex; flex-direction: column; }
 #ttDK .dk-top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: linear-gradient(120deg, #ad1457, #ff7043); color: #fff; }
 #ttDK .dk-top .dk-sp { flex: 1; }
 #ttDK .dk-main { flex: 1; display: grid; grid-template-columns: 1fr 260px; gap: 12px; padding: 12px; overflow: auto; }
@@ -138,3 +138,4 @@ table.sn td{padding:6px 10px}
 .nmbai{display:block;width:100%;text-align:left;margin:6px 0;padding:12px}.nmbai small{display:block;font-weight:400}
 .chk input.num,.row input.num{width:96px;flex:0 0 auto;min-width:96px}
 #scanner .sc-dem{grid-column:1/-1}.row.nhanh{margin:4px 0 8px 28px}
+#demoBar{background:#4a148c;color:#fff;padding:8px 14px;text-align:center;font-size:14px;line-height:1.7}#demoBar button{margin-left:8px;border:1.5px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:3px 12px;font:inherit;cursor:pointer}

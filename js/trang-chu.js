@@ -35,6 +35,7 @@ function trangChu() {
     ${nhom('qt', '🔐', 'QUẢN TRỊ', 'Hai lớp mật khẩu', [
       O('👤', 'Duyệt tài khoản', 'Giáo viên các trường', 'tk', 'q1'), O('👥', 'Danh sách học sinh', 'Nhập từ Excel', 'ds', 'q2'),
       O('⚙️', 'Cài đặt', 'Thời gian, chống gian lận, song ngữ', 'cd', 'q3'), O('❓', 'Hướng dẫn', 'Từng bước cho học sinh, giáo viên', 'hd', 'q4')])}
+    ${window.DEMO ? '' : '<p class="center"><button class="luot" data-go="gk">🧑‍⚖️ Ban giám khảo: vào bằng tài khoản demo</button></p>'}
     </section>`;
 }
 const soBai = () => KHOI().reduce((s, k) => s + KP[k].bai.length, 0);
@@ -151,6 +152,7 @@ function ganNut() {
     const g = b.dataset.go;
     if (g === 'hd') return openPage('huong-dan.html', '❓ Hướng dẫn sử dụng');
     if (g === 'ad') return openAdmin();
+    if (g === 'gk') return moDemo();
     if (g === 'vis') return showVisits();
     if (g === 'cr') return banQuyen();
     if (g === 'lop') return openAdmin('live');

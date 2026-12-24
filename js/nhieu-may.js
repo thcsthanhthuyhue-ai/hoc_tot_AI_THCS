@@ -178,7 +178,7 @@ const NM = {
 };
 /* mở phiên quét từ mã QR: …#may=AI_xxx */
 const _deepLinkNM = deepLink;
-deepLink = async function () { const m = location.hash.match(/^#may=([\w%-]+)/); if (m) { history.replaceState(null, '', location.pathname + location.search); return NM.vao(decodeURIComponent(m[1])); } return _deepLinkNM(); };
+deepLink = async function () { if (location.hash === '#giamkhao') { history.replaceState(null, '', location.pathname); return moDemo(); } const m = location.hash.match(/^#may=([\w%-]+)/); if (m) { history.replaceState(null, '', location.pathname + location.search); return NM.vao(decodeURIComponent(m[1])); } return _deepLinkNM(); };
 
 /* =====================================================================
    BẢNG 🟩 ĐÃ QUÉT / 🟥 CHƯA QUÉT trên màn chiếu
