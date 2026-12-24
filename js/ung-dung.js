@@ -302,7 +302,7 @@ async function countVisit() {
    + lượt bộ đếm của bản này ghi nhận. Hộp 👁 luôn hiển thị riêng từng phần. */
 const LUOT_BAN_TRUOC = 12243;
 const visTotal = () => LUOT_BAN_TRUOC + (VISITS ? VISITS.total : 0);
-function updVisits() { const b = $('#hdVisits'); if (b) b.innerHTML = `👁 <b>${visTotal().toLocaleString('vi-VN')}</b> <span class="hide-sm">${ui('visits')}</span> ${ui('luyKe')}`; }
+function updVisits() { const b = $('#hdVisits'); if (b) b.innerHTML = `👁 <b>${visTotal().toLocaleString('vi-VN')}</b> <span class="hide-sm">${ui('visits')}</span>`; }
 function showVisits() {
   modal('visBox', '👁 ' + ui('visitsTitle'), `<div class="scorebox"><div>${ui('allTime')}<b>${visTotal().toLocaleString('vi-VN')}</b></div><div>${ui('today')}<b>${VISITS ? VISITS.today.toLocaleString('vi-VN') : '…'}</b></div></div><p class="note">${ui('banTruoc')}: <b>${LUOT_BAN_TRUOC.toLocaleString('vi-VN')}</b><br>${ui('banNay')}: <b>${VISITS ? VISITS.total.toLocaleString('vi-VN') : '…'}</b></p>${VISITS && !VISITS.server ? `<p class="note">${ui('localCount')}</p>` : ''}`, `<button class="btn main" onclick="closeModal('visBox')">${ui('close')}</button>`, true);
 }
