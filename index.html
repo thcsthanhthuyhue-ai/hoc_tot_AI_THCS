@@ -12,8 +12,8 @@
 <link rel="icon" href="icon-192.png">
 <title>Học tốt AI THCS</title>
 <meta name="description" content="Tạo thẻ tương tác và phần mềm Học tốt AI THCS để hỗ trợ học tập nội dung Trí tuệ nhân tạo cấp THCS – Trường THCS Thanh Thủy, Thành phố Huế">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/the-ai.css">
+<link rel="stylesheet" href="css/app.css?v=20261224a1">
+<link rel="stylesheet" href="css/the-ai.css?v=20261224a1">
 </head>
 <body>
 <header class="app">
@@ -28,22 +28,22 @@
 <section id="labView" hidden=""><div class="labbar"><button id="labBack">◀ 🏠</button><h2 id="labTitle"></h2></div><iframe id="labFrame" title="Kiến thức – Hướng dẫn"></iframe></section>
 <footer class="credit" id="banQuyen">
   <b>Đề tài: Tạo thẻ tương tác và phần mềm Học tốt AI THCS để hỗ trợ học tập nội dung Trí tuệ nhân tạo cấp THCS</b><br>
-  © 2026 Bản quyền thuộc nhóm tác giả <b>Võ Khôi Nguyên</b> (lớp 9/7) &amp; <b>Phan Văn Hậu</b> (lớp 9/12)<br>
-  <span class="cr">Bảo trợ khoa học: <b>ThS. Nguyễn Văn Cần</b></span><br>
+  © 2026 – Nhóm tác giả: <b>Phạm Văn Giáp</b>, <b>Nguyễn Văn Cần</b>, <b>Lê Thị Lệ Mỹ</b><br>
+  <span class="cr">Những người tham gia: <b>Phan Văn Hậu</b>, <b>Võ Khôi Nguyên</b> (học sinh Trường THCS Thanh Thủy)</span><br>
     <span class="cr">Kiểm duyệt nội dung: <b> NGƯT. ThS. Lê Thanh Sơn (Chuyên viên Sở GD&ĐT), NGƯT. ThS. Nguyễn Thị Ánh Hà (THPT Nguyễn Trường Tộ);Thạc sĩ Nguyễn Văn Cần (THCS Thanh Thuỷ); Cử nhân tin học Lê Duy Anh Sơn (THCS Mỹ Thượng); Nhà giáo Phạm Văn Giáp (Phó HIệu trưởng THCS Phú Hồ); Nhà giáo Hồ Phúc Quang (Hiệu trưởng THCS Hùng Vương); Nhà giáo Lê Thị Lệ Mỹ (THCS Hùng Vương) </b></span><br>
   Trường THCS Thanh Thủy – Thành phố Huế
 </footer>
 <div id="bootMsg" style="text-align:center;padding:40px;color:#880e4f;font-weight:700">⏳ Đang tải phần mềm Thẻ tương tác AI…</div>
 
 <!-- Nạp phần mềm: thư viện → cấu hình → các chương (theo js/danh-sach-chuong.js) → giao diện -->
-<script src="js/cau-hinh.js"></script>
-<script src="js/danh-sach-chuong.js"></script>
+<script src="js/cau-hinh.js?v=20261224a1"></script>
+<script src="js/danh-sach-chuong.js?v=20261224a1"></script>
 <script>
 (function () {
-  var V = '?v=20261204c1'; // đổi số này khi cập nhật để máy học sinh tải bản mới
+  var V = '?v=20261224a1'; // đổi số này khi cập nhật để máy học sinh tải bản mới
   var core = ['js/ma-the.js', 'js/thu-vien.js', 'js/tim-kiem.js', 'js/huong-dan.js', 'js/tro-choi.js', 'js/hinh-ai.js', 'js/khoi.js', 'js/danh-sach-truong.js'];
   var chap = (window.DS_CHUONG || []).map(function (d) { return d + '/du-lieu.js'; });
-  var app = ['js/de-giao-vien.js', 'js/lop-tuong-tac.js', 'js/ma-du-thi.js', 'js/thanh-pho.js', 'js/ung-dung.js', 'js/tai-khoan.js', 'js/truong-hoc.js', 'js/the-tuong-tac.js', 'js/trang-chu.js'];
+  var app = ['js/de-giao-vien.js', 'js/lop-tuong-tac.js', 'js/ma-du-thi.js', 'js/thanh-pho.js', 'js/ung-dung.js', 'js/tai-khoan.js', 'js/truong-hoc.js', 'js/the-tuong-tac.js', 'js/nhieu-may.js', 'js/trang-chu.js'];
   var list = core.concat(chap, app), i = 0;
   function next() {
     if (i >= list.length) {

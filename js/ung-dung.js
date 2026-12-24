@@ -17,7 +17,7 @@ async function cityStart(mode, topic) {
   modal('startBox', (mode === 'test' ? '🧪 ' + ui('test') : '📝 ' + ui('practice')), body, `<button class="btn ghost" onclick="closeModal('startBox')">${ui('cancel')}</button><button class="btn main" id="sGo">${ui('start')} ▶</button>`, true);
   $('#sLang').value = LANG; $('#sLang').onchange = e => setLang(e.target.value);
   if ($('#zLock')) $('#zLock').onclick = () => lockGuide();
-  let S = []; try { S = await CITY.schools(); } catch (e) { feedback($('#sFb'), 'bad', '✘ Không tải được danh sách trường: ' + esc(e.message)); }
+  let S = [], loiDs = null; try { S = await CITY.schools(); } catch (e) { loiDs = e; feedback($('#sFb'), 'bad', '✘ Không tải được danh sách trường. ' + esc(CITY.loiDe(e)) + (mode === 'practice' ? '<br>👉 Em vẫn luyện tập được ngay: đã tự chọn <b>🙋 Thí sinh tự do</b> (bài luyện tập dùng câu hỏi có sẵn trong phần mềm).' : '<br>👉 Em có thể chọn <b>🙋 Thí sinh tự do</b>, hoặc báo thầy cô.')); }
   $('#zSch').innerHTML = `<option value="">– Chọn trường (${S.length}) –</option>` + S.map(s => `<option value="${esc(s._id)}">${esc(s.name)}</option>`).join('') + `<option value="${TSTD}">🙋 Thí sinh tự do</option>`;
   let roster = [], chosen = null, exams = [], pick = null;
   const fill = s => { chosen = s; $('#sName').value = s.name; $('#sSbd').value = s.sbd; $('#sLop').value = s.lop; $('#sSugg').innerHTML = ''; renderExams(); };
@@ -33,6 +33,7 @@ async function cityStart(mode, topic) {
     renderExams();
   }
   $('#zSch').onchange = onSchool;
+  if (loiDs && mode === 'practice') { $('#zSch').value = TSTD; onSchool(); }
   $('#zQ').oninput = () => locDanhSach($('#zQ'), $$('#zList .zex'));
   $('#sName').oninput = () => {
     chosen = null; if (!roster.length) return; ['#sSbd', '#sLop'].forEach(i => $(i).value = '');
@@ -51,8 +52,9 @@ async function cityStart(mode, topic) {
     $$('#zFil [data-f]').forEach(x => x.onchange = () => { F[x.dataset.f] = x.value; renderExams(); }); if ($('#zMine')) $('#zMine').onchange = e => { F.mine = e.target.checked; renderExams(); };
     const fit = exams.filter(e => (F.sch === 'ALL' || e.school === F.sch) && (F.grade === 'ALL' || e.grade === F.grade) && (F.subj === 'ALL' || e.subject === F.subj) && (F.date === 'ALL' || e.date === F.date) && (F.gv === 'ALL' || e.teacher === F.gv)
       && (free || !lop || !F.mine || ((!e.grade || !grade || e.grade === grade) && (!e.classes || e.classes.split(/[,;]\s*/).map(norm).includes(norm(lop))))));
-    const app = SET.source !== 'gv' ? ALLT().map(t => ({ id: t.id, name: tr(t.name) })) : [];
+    const app = SET.source !== 'gv' ? ALLT().filter(t => { const g = khoiCua(topic || CUR_TOPIC); return !g || khoiCua(t.id) === g; }).map(t => ({ id: t.id, name: tr(t.name) })) : [];
     if (preset && !pick) pick = 'EX_' + preset._id;
+    if (!pick && topic && app.some(t => t.id === topic)) pick = topic; // học sinh đã bấm vào một bài cụ thể
     if (!pick) pick = fit[0] ? 'EX_' + fit[0]._id : app[0] && app[0].id;
     $('#zList').innerHTML = (fit.length ? `<p class="zg">Đề của ${free ? 'các trường' : esc(CITY.schoolName(sid, S))} (${fit.length})</p>` + fit.map(e => `<label class="zex ${pick === 'EX_' + e._id ? 'on' : ''}"><input type="radio" name="zP" value="EX_${e._id}" ${pick === 'EX_' + e._id ? 'checked' : ''}><span><b>${esc(e.title)}</b><small>${esc(e.subject || '')} · Khối ${esc(e.grade || '')}${e.classes ? ' (' + esc(e.classes) + ')' : ''} · ${esc((e.date || '').split('-').reverse().join('/'))} · GV ${esc(e.teacher || '')}${free ? ' · ' + esc(CITY.schoolName(e.school, S)) : ''} · ${e.minutes}′ · ${e.nq} câu ${enLabel(e.en)}</small></span></label>`).join('') : `<p class="note">Chưa có đề nào phù hợp bộ lọc.</p>`) +
       (app.length ? `<p class="zg">Đề có sẵn của phần mềm – Trí tuệ nhân tạo lớp 6 – 9</p>` + app.map(t => `<label class="zex ${pick === t.id ? 'on' : ''}"><input type="radio" name="zP" value="${t.id}" ${pick === t.id ? 'checked' : ''}><span><b>${esc(t.name)}</b><small>${SET.en && SET.en.mode !== 'none' ? enLabel(SET.en) : ''}</small></span></label>`).join('') : '');
@@ -120,13 +122,13 @@ function lockGuide() {
    HỌC TỐT AI THCS – ỨNG DỤNG CHÍNH
    Trang chủ · Phòng thí nghiệm · Luyện tập · Kiểm tra (chống gian lận)
    Lưu trữ: chỉ máy này / Google Sheets / Firebase · Đếm lượt truy cập · Quản trị
-   © 2026 Trương Khôi Nguyên & Hồ Đức Thắng – Phê duyệt chuyên môn: ThS. Nguyễn Văn Cần
+   © 2026 Phạm Văn Giáp, Nguyễn Văn Cần, Lê Thị Lệ Mỹ
    ===================================================================== */
 const LS_RES = 'HTAI_THCS_results', LS_ROSTER = 'HTAI_THCS_roster', LS_PW = 'HTAI_THCS_pw', LS_PROG = 'HTAI_THCS_progress2',
   LS_SET = 'HTAI_THCS_settings', LS_BK = 'HTAI_THCS_backend', LS_VIS = 'HTAI_THCS_visits', LS_LANG = 'HTAI_THCS_lang', LS_MUTE = 'HTAI_THCS_mute';
 const EMBED = (() => { try { return JSON.parse(JSON.stringify(window.APP_CFG || {})); } catch (_) { return {}; } })();
 const DEF_SET = { testMinutes: 45, practiceMinutes: 45, showAnswers: false, graceSec: 6, fullscreen: true, source: 'both' };
-const VISIT_BASE = 3143; // số lượt truy cập ban đầu
+const VISIT_BASE = 12243; // số lượt truy cập ban đầu
 const LS_GV = 'HTAI_THCS_gvbank';
 let SET = Object.assign({}, DEF_SET, EMBED.settings || {}, store.get(LS_SET, {}));
 const BK = () => Object.assign({ backend: 'local', sheetUrl: '', fb: { apiKey: '', projectId: '' } }, EMBED, store.get(LS_BK, {}));
@@ -204,19 +206,19 @@ const NET = {
   async fs(path, opt = {}, tok) {
     const h = { 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok;
     const r = await fetch(path, Object.assign({ headers: h }, opt)); const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); return j;
+    if (!r.ok) { const m = (j.error && (j.error.status || j.error.message)) || (Array.isArray(j) && j[0] && j[0].error && j[0].error.status) || ('HTTP ' + r.status); throw new Error(/RESOURCE_EXHAUSTED/.test(m) && typeof CITY !== 'undefined' ? CITY.ERR.RESOURCE_EXHAUSTED : m); } return j;
   },
   /* ---- Google Sheets (Apps Script) ---- */
   async sheetGet(params) { const u = BK().sheetUrl; const q = new URLSearchParams(params).toString(); const r = await fetch(u + (u.includes('?') ? '&' : '?') + q); return r.json(); },
   async sheetPost(obj) { await fetch(BK().sheetUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj) }); },
   /* ---- Thao tác chung ---- */
   async addResult(rec) {
-    const k = NET.kind(); if (k === 'local') return 'none';
+    rec.app = 'ai'; const k = NET.kind(); if (k === 'local') return 'none';
     try {
       if (k === 'sheets') { await NET.sheetPost({ action: 'add', rec }); return 'sent'; }
       const tok = await NET.anonToken();
-      await NET.fs(`${NET.fsBase()}/results?documentId=${rec.id}`, { method: 'POST', body: JSON.stringify({ fields: { json: { stringValue: JSON.stringify(rec) }, topic: { stringValue: rec.topic }, mode: { stringValue: rec.mode }, score: { doubleValue: rec.score }, submitAt: { timestampValue: rec.submitAt }, school: { stringValue: rec.schoolId || 'TSTD' }, examSchool: { stringValue: rec.examSchool || 'APP' }, examOwner: { stringValue: rec.examOwner || '' } } }) }, tok);
-      await NET.fs(`${NET.fsBase()}/board?documentId=${rec.id}`, { method: 'POST', body: JSON.stringify({ fields: { topic: { stringValue: rec.topic }, mode: { stringValue: rec.mode }, key: { stringValue: rec.key || '' }, score: { doubleValue: rec.score }, dur: { integerValue: String(rec.dur) }, lop: { stringValue: rec.lop }, truong: { stringValue: rec.truong } } }) }, tok).catch(() => {});
+      await NET.fs(`${NET.fsBase()}/results?documentId=${rec.id}`, { method: 'POST', body: JSON.stringify({ fields: { app: { stringValue: 'ai' }, json: { stringValue: JSON.stringify(rec) }, topic: { stringValue: rec.topic }, mode: { stringValue: rec.mode }, score: { doubleValue: rec.score }, submitAt: { timestampValue: rec.submitAt }, school: { stringValue: rec.schoolId || 'TSTD' }, examSchool: { stringValue: rec.examSchool || 'APP' }, examOwner: { stringValue: rec.examOwner || '' } } }) }, tok);
+      if (!rec.khongTinh) await NET.fs(`${NET.fsBase()}/board?documentId=${rec.id}`, { method: 'POST', body: JSON.stringify({ fields: { topic: { stringValue: rec.topic }, mode: { stringValue: rec.mode }, key: { stringValue: rec.key || '' }, score: { doubleValue: rec.score }, dur: { integerValue: String(rec.dur) }, lop: { stringValue: rec.lop }, truong: { stringValue: rec.truong } } }) }, tok).catch(() => {});
       return 'sent';
     } catch (e) { const q = store.get('HTAI_THCS_outbox', []); q.push(rec); store.set('HTAI_THCS_outbox', q); return 'fail'; }
   },
@@ -224,8 +226,15 @@ const NET = {
     const k = NET.kind();
     if (k === 'sheets') { const j = await NET.sheetGet({ action: 'board', topic, mode }); return j.ok ? j.rows : null; }
     if (k === 'firebase') {
-      const tok = await NET.anonToken(), out = []; let page = '';
-      do { const j = await NET.fs(`${NET.fsBase()}/board?pageSize=1000${page ? '&pageToken=' + page : ''}`, {}, tok); (j.documents || []).forEach(d => { const f = d.fields || {}; const v = n => f[n] ? (f[n].stringValue ?? +(f[n].doubleValue ?? f[n].integerValue)) : ''; if (v('topic') === topic && v('mode') === mode) out.push({ id: d.name.split('/').pop(), key: v('key'), score: +v('score'), dur: +v('dur'), lop: v('lop'), truong: v('truong') }); }); page = j.nextPageToken || ''; } while (page);
+      /* Chỉ đọc các bài cùng đề, cùng chế độ (truy vấn có điều kiện) – trước đây đọc cả bảng nên rất tốn lượt đọc miễn phí của Firebase.
+         Kết quả được nhớ 10 phút trên máy để các lần nộp bài sau không phải đọc lại. */
+      const ck = 'HTAI_board_' + topic + '_' + mode, c = (() => { try { return JSON.parse(sessionStorage.getItem(ck)); } catch (_) { return null; } })();
+      if (c && Date.now() - c.t < 600000) return c.v;
+      const tok = await NET.anonToken(), out = [];
+      const eq = (f, v) => ({ fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: { stringValue: v } } });
+      const j = await NET.fs(`${NET.fsBase()}:runQuery`, { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'board' }], where: { compositeFilter: { op: 'AND', filters: [eq('topic', topic), eq('mode', mode)] } }, limit: 3000 } }) }, tok);
+      (Array.isArray(j) ? j : []).filter(x => x.document).forEach(x => { const d = x.document, f = d.fields || {}; const v = n => f[n] ? (f[n].stringValue ?? +(f[n].doubleValue ?? f[n].integerValue)) : ''; out.push({ id: d.name.split('/').pop(), key: v('key'), score: +v('score'), dur: +v('dur'), lop: v('lop'), truong: v('truong'), khongTinh: f.khongTinh ? !!f.khongTinh.booleanValue : false }); });
+      try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), v: out })); } catch (_) {}
       return out;
     }
     return null;
@@ -251,7 +260,7 @@ const NET = {
   async getShared(name) { // name: 'settings' | 'roster'
     const k = NET.kind();
     if (k === 'sheets') { const j = await NET.sheetGet({ action: name }); return j.ok ? j.data : null; }
-    if (k === 'firebase') { if (name !== 'settings') return null; const tok = await NET.anonToken(); const j = await NET.fs(`${NET.fsBase()}/config/settings`, {}, tok).catch(() => null); return j && j.fields ? JSON.parse(j.fields.json.stringValue) : null; }
+    if (k === 'firebase') { if (name !== 'settings') return null; const tok = await NET.anonToken(); const j = await NET.fs(`${NET.fsBase()}/config/ai_settings`, {}, tok).catch(() => null); return j && j.fields ? JSON.parse(j.fields.json.stringValue) : null; }
     return null;
   },
   async setShared(name, data) {
@@ -263,9 +272,9 @@ const NET = {
     const k = NET.kind(), d = new Date(), day = `d${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
     if (k === 'sheets') { const j = await NET.sheetGet({ action: count ? 'hit' : 'visits' }); return j.ok ? { total: j.total, today: j.today, server: true } : null; }
     if (k === 'firebase') {
-      const tok = await NET.anonToken(), doc = `projects/${BK().fb.projectId}/databases/(default)/documents/stats/visits`;
-      if (count) await NET.fs(`${NET.fsBase()}:commit`, { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: doc, fieldTransforms: [{ fieldPath: 'total', increment: { integerValue: '1' } }, { fieldPath: day, increment: { integerValue: '1' } }] } }] }) }, tok);
-      const j = await NET.fs(`${NET.fsBase()}/stats/visits`, {}, tok); const f = j.fields || {};
+      const tok = await NET.anonToken(), doc = `projects/${BK().fb.projectId}/databases/(default)/documents/stats/ai_visits`;
+      if (count) await NET.fs(`${NET.fsBase()}:commit`, { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: doc, fieldTransforms: [{ fieldPath: 'total', increment: { integerValue: String(+count) } }, { fieldPath: day, increment: { integerValue: String(+count) } }] } }] }) }, tok);
+      const j = await NET.fs(`${NET.fsBase()}/stats/ai_visits`, {}, tok); const f = j.fields || {};
       return { total: +((f.total || {}).integerValue || 0), today: +((f[day] || {}).integerValue || 0), server: true };
     }
     return null;
@@ -281,7 +290,14 @@ async function countVisit() {
   if (first) { loc.total++; loc.days[day] = (loc.days[day] || 0) + 1; store.set(LS_VIS, loc); }
   VISITS = { total: loc.total, today: loc.days[day] || 0, server: false };
   updVisits();
-  try { const s = await NET.hit(first); if (s) { VISITS = s; updVisits(); } } catch (_) {}
+  // Bộ đếm chung trên máy chủ. Nếu máy chủ tạm lỗi (ví dụ hết hạn mức) thì giữ số máy chủ gần nhất
+  // và cộng dồn lượt chưa gửi; lần sau kết nối được sẽ gửi bù, nên số lượt không bị tụt hay mất.
+  const SRV = 'HTAI_THCS_visits_srv', c = store.get(SRV, null), cho = (+store.get('HTAI_THCS_visits_pending', 0) || 0) + (first ? 1 : 0);
+  if (c) { VISITS = { total: c.total + cho, today: (c.day === day ? c.today : 0) + cho, server: true }; updVisits(); }
+  try {
+    const s = await NET.hit(cho);
+    if (s) { store.set('HTAI_THCS_visits_pending', 0); store.set(SRV, { total: s.total, today: s.today, day }); VISITS = s; updVisits(); }
+  } catch (_) { store.set('HTAI_THCS_visits_pending', cho); }
 }
 const visTotal = () => VISITS ? VISIT_BASE + VISITS.total : VISIT_BASE;
 function updVisits() { const b = $('#hdVisits'); if (b) b.innerHTML = `👁 <b>${visTotal().toLocaleString('vi-VN')}</b> <span class="hide-sm">${ui('visits')}</span>`; }
@@ -334,11 +350,13 @@ function openLab(id) {
   const fr = $('#labFrame');
   if (fr.dataset.t !== id) {
     const t = TOPICS.find(x => x.id === id);
-    fr.src = t && t.lab ? t.lab : 'about:blank'; fr.dataset.t = id;
+    const url = t && t.lab ? t.lab : 'about:blank'; // replace(): đổi bài không tạo thêm bước lịch sử (nút quay lại về đúng trang chủ)
+    try { if (fr.dataset.t && fr.contentWindow) fr.contentWindow.location.replace(new URL(url, location.href).href); else fr.src = url; } catch (_) { fr.src = url; }
+    fr.dataset.t = id;
   }
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); navPush('lab', goHome);
 }
-function goHome() { CUR_TOPIC = null; $('#labView').hidden = true; $('#home').hidden = false; renderHome(); }
+function goHome() { CUR_TOPIC = null; $('#labView').hidden = true; $('#home').hidden = false; renderHome(); navDrop('lab'); }
 
 /* ================== CHỌN CÂU HỎI CHO MỘT LẦN LÀM BÀI ================== */
 function buildPaper(topic, cfg) {
@@ -789,7 +807,7 @@ function showResult(rec, g, sent) {
   const canReview = rec.mode === 'practice' || (rec.show !== undefined ? rec.show : SET.showAnswers), ch = cheer(rec);
   let h = `<div class="pb">${rec.khongTinh ? `<div class="fb show bad">🔑 Bài làm <b>tự do</b> (không nhập mã làm bài của lớp): <b>KHÔNG được tính điểm</b>. Điểm dưới đây chỉ để em tự đánh giá.</div>` : ''}${rec.auto === 'away' ? `<div class="fb show bad">⛔ ${ui('autoSubmitted', { g: SET.graceSec })}</div>` : rec.auto === 'time' ? `<div class="fb show info">⏰ ${ui('timeUp')}</div>` : ''}
     ${ch.html}
-    <div class="scorebox"><div>${ui('scale10')}<b class="big10">${num1(g.score10)}</b>/ 10</div><div>${ui('total')}<b>${num2(g.score)}</b>/ ${num2(g.max).replace(/([,.]\d*?)0+$/, '$1').replace(/[,.]$/, '')}</div><div>I<b>${num2(g.p1)}</b>/ ${num2(g.m1).replace(/([,.]\d*?)0+$/, '$1').replace(/[,.]$/, '')}</div><div>II<b>${num2(g.p2)}</b>/ ${num2(g.m2).replace(/([,.]\d*?)0+$/, '$1').replace(/[,.]$/, '')}</div><div>III<b>${num2(g.p3)}</b>/ ${num2(g.m3).replace(/([,.]\d*?)0+$/, '$1').replace(/[,.]$/, '')}</div></div>
+    <div class="scorebox"><div>Điểm (thang 10)<b class="big10">${num1(g.score10)}</b>/ 10</div>${[['I', g.p1, g.m1], ['II', g.p2, g.m2], ['III', g.p3, g.m3]].filter(x => x[2]).map(([n, d, m]) => `<div>Phần ${n}<b>${num2(d / g.max * 10)}</b>/ ${num2(m / g.max * 10)}</div>`).join('')}</div>
     ${g.bn ? `<div class="fb show info">🧩 ${ui('extraRes', { k: g.bo, n: g.bn })}</div>` : ''}
     <div class="rankbox" id="rankBox"><b>🏅 ${ui('rankTitle')}</b><div class="rk"><span>⏳ ${ui('rankLoading')}</span></div></div>
     <p>👤 <b>${esc(rec.name)}</b> · ${esc(rec.sbd)} · ${esc(rec.lop)} · ${esc(rec.truong)}<br>⏱ ${ui('duration')}: <b>${fmtDurL(rec.dur)}</b> · 📤 ${ui('submittedAt')}: <b>${fmtStampL(rec.submitAt)}</b>${rec.warns ? ` · ⚠️ ${ui('warnings')}: <b>${rec.warns}</b>` : ''}
@@ -886,10 +904,10 @@ function openHelp() { openPage('huong-dan.html', '❓ Hướng dẫn sử dụng
 
 /* ================== QUẢN TRỊ (giao diện tiếng Việt dành cho giáo viên) ================== */
 let ADM = { sort: 'timeDesc', topic: 'ALL', mode: 'ALL', lop: 'ALL', truong: 'ALL', sel: new Set(), f: { q: '', d1: '', d2: '', s1: null, s2: null } };
-async function openAdmin() {
+async function openAdmin(tab) {
   if (!await adminLogin()) return;
-  if (CITY.on()) return openCityAdmin();
-  renderAdmin('res');
+  if (CITY.on()) return openCityAdmin(tab);
+  renderAdmin(tab === 'live' ? 'the' : tab || 'res');
 }
 /* trạng thái đăng nhập quản trị (chế độ một máy) – chỉ trong bộ nhớ trang */
 let ADMIN_OK = false;
@@ -946,7 +964,7 @@ function renderAdmin(tab) {
   const all = store.get(LS_RES, []), roster = store.get(LS_ROSTER, []), bk = BK();
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`;
   const uniq = k => [...new Set(all.map(r => r[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
-  const body = `<div class="adm-tabs"><button data-t="res">📊 Kết quả (${all.length})</button><button data-t="ros">👥 Danh sách HS (${roster.length})</button><button data-t="set">⚙️ Cài đặt thời gian &amp; đề</button><button data-t="gv">📄 Đề của giáo viên (Word/PDF)</button><button data-t="pub">🔗 Phát đề (link, QR)</button><button data-t="card">🪪 Thẻ trả lời ABCD</button><button data-t="srv">☁️ Lưu trữ &amp; máy chủ</button><button data-t="sec">🔑 Bảo mật</button></div>
+  const body = `<div class="adm-tabs"><button data-t="res">📊 Kết quả (${all.length})</button><button data-t="ros">👥 Danh sách HS (${roster.length})</button><button data-t="set">⚙️ Cài đặt thời gian &amp; đề</button><button data-t="gv">📄 Đề của giáo viên (Word/PDF)</button><button data-t="pub">🔗 Phát đề (link, QR)</button><button data-t="card">🪪 Lớp học tương tác</button><button data-t="srv">☁️ Lưu trữ &amp; máy chủ</button><button data-t="sec">🔑 Bảo mật</button></div>
   <div class="adm-sec" id="adm-res">
     <div class="row"><select class="sel" id="aTopic">${opt('ALL', 'Tất cả chủ đề', ADM.topic)}${ALLT().map(t => opt(t.id, t.name.vi, ADM.topic)).join('')}${opt('GV', 'Đề của giáo viên', ADM.topic)}${opt('CARD', 'Chấm bằng thẻ ABCD', ADM.topic)}</select>
       <select class="sel" id="aMode">${opt('ALL', 'Mọi chế độ', ADM.mode)}${opt('test', 'Kiểm tra', ADM.mode)}${opt('practice', 'Luyện tập', ADM.mode)}${opt('card', 'Chấm thẻ ABCD', ADM.mode)}</select>
@@ -955,7 +973,7 @@ function renderAdmin(tab) {
       <select class="sel" id="aSort">${[['timeAsc', 'Thời gian nộp: tăng dần'], ['timeDesc', 'Thời gian nộp: giảm dần'], ['scoreDesc', 'Điểm: cao → thấp'], ['scoreAsc', 'Điểm: thấp → cao'], ['lop', 'Theo lớp'], ['truong', 'Theo trường'], ['topic', 'Theo chủ đề'], ['name', 'Theo tên A → Z']].map(([v, t]) => opt(v, t, ADM.sort)).join('')}</select></div>
     ${boLocHTML('aF', ADM.f)}
     <div class="row"><button class="btn main" id="aXlsx">⬇ Kết xuất Excel</button><button class="btn" id="aPull">☁️ Lấy kết quả từ máy chủ</button><button class="btn ghost" id="aDelSel">🗑 Xoá đã chọn</button><button class="btn ghost" id="aDelAll">🗑 Xoá tất cả (theo bộ lọc)</button></div>
-    <div id="aStat" class="note"></div><div class="adm-wrap"><table class="adm-table" id="aTbl"></table></div></div>
+    <div id="aThe"></div><div id="aStat" class="note"></div><div class="adm-wrap"><table class="adm-table" id="aTbl"></table></div></div>
   <div class="adm-sec" id="adm-ros"><p>Cột: <b>STT, Họ và tên, Số báo danh, Lớp, Trường</b>. Tải file mẫu → điền → tải lên (.xlsx hoặc .csv). Danh sách được dùng để học sinh gõ vài chữ của họ tên và chọn tên mình.</p>
     <div class="row"><button class="btn" id="rTpl">⬇ Tải file mẫu (Excel)</button><label class="btn main">⬆ Tải danh sách lên<input type="file" id="rFile" accept=".xlsx,.csv" hidden></label><button class="btn" id="rExp">⬇ Tình trạng làm bài</button><button class="btn ghost" id="rClr">Xoá danh sách</button><button class="btn warm" id="rMdt">🔑 Mã làm bài theo lớp</button></div>
     <div class="fb" id="rFb"></div><div class="adm-wrap"><table class="adm-table" id="rTbl"></table></div></div>
@@ -974,7 +992,7 @@ function renderAdmin(tab) {
   <div class="adm-sec" id="adm-gv">
     <p><b>Đề của giáo viên</b>: tải đề <b>Word (.docx)</b> hoặc <b>PDF</b> lên – phần mềm tự <b>định dạng lại theo mẫu</b> (tách phương án, nhận đáp án từ dòng "Đáp án", từ phương án gạch chân/tô đỏ hoặc từ bảng đáp án cuối đề, xếp câu vào đúng Phần I – II – III, bỏ phần tự luận). Thầy cô xem lại, tải bản Word đã chuẩn hoá nếu cần sửa, rồi bấm <b>Dùng đề này</b> (cần mật khẩu cấp cao). Học sinh thấy thêm mục <b>"${esc(gvTitle())}"</b>; mỗi lần làm bài phần mềm tự trộn câu và trộn phương án A, B, C, D.</p>
     <div class="row"><button class="btn" id="wTpl">⬇ Tải mẫu đề (.docx)</button><label class="btn main">🛠 Định dạng đề theo mẫu – tải đề Word / PDF lên<input type="file" id="wFile" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn" id="wCur">⬇ Tải đề đang dùng (Word chuẩn)</button><button class="btn ghost" id="wDel">🗑 Xoá đề của giáo viên</button></div>
-    <div class="fb" id="wFb"></div><div id="wNorm"></div><div id="wPrev"></div></div>
+    <div class="fb" id="wFb"></div><div id="wNorm"></div><div id="wPrev"></div>${xuatCHHTML()}</div>
   <div class="adm-sec" id="adm-pub">${pubAdminHTML()}</div>
   <div class="adm-sec" id="adm-card">${cardAdminHTML()}</div>
   <div class="adm-sec" id="adm-srv">
@@ -996,22 +1014,24 @@ function renderAdmin(tab) {
     <div class="form-grid"><label>Mật khẩu quản trị mới<input type="password" id="pA1" autocomplete="new-password"></label><label>Nhập lại<input type="password" id="pA2" autocomplete="new-password"></label></div><div class="row"><button class="btn main" id="pA">Đổi mật khẩu quản trị</button></div>
     <div class="form-grid"><label>Mật khẩu cấp cao mới<input type="password" id="pS1" autocomplete="new-password"></label><label>Nhập lại<input type="password" id="pS2" autocomplete="new-password"></label></div><div class="row"><button class="btn warm" id="pS">Đổi mật khẩu cấp cao</button><button class="btn ghost" id="pOut">Đăng xuất</button></div><div class="fb" id="pFb"></div></div>`;
   modal('admin', '🔐 Quản trị – Học tốt AI THCS', body, `<button class="btn ghost" onclick="closeModal('admin')">Đóng</button>`);
-  const show = t => { $$('#admin .adm-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('#admin .adm-sec').forEach(s => s.classList.toggle('on', s.id === 'adm-' + t)); };
+  let curT = null; const hist = [];
+  const show = (t, lui) => { if (!lui && curT && curT !== t) hist.push(curT); curT = t; $$('#admin .adm-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('#admin .adm-sec').forEach(s => s.classList.toggle('on', s.id === 'adm-' + t)); };
   $$('#admin .adm-tabs button').forEach(b => b.onclick = () => show(b.dataset.t)); show(tab || 'res');
+  $('#admin')._back = () => { if (typeof theBack === 'function' && curT === 'card' && theBack()) return true; if (!hist.length) return false; show(hist.pop(), true); return true; }; // ◀: về thẻ trước, hết thì đóng
   $$('#admin .adm-sec').forEach(s => s.insertAdjacentHTML('afterbegin', huongDan(s.id.slice(4))));
   boLocGan('aF', ADM.f, () => { ADM.sel.clear(); draw(); });
   /* --- kết quả --- */
   const draw = () => {
     const a = filtered(), t = a.filter(r => !r.khongTinh);
-    $('#aStat').textContent = a.length ? `${a.length} bài${a.length > t.length ? ' (' + (a.length - t.length) + ' bài tự do không tính điểm)' : ''} · ` + (t.length ? `Trung bình ${vn2(t.reduce((s, r) => s + r.score, 0) / t.length)}/7 · Cao nhất ${vn2(Math.max(...t.map(r => r.score)))} · Thấp nhất ${vn2(Math.min(...t.map(r => r.score)))}` : 'Không có bài tính điểm') + ` · Bị thu tự động: ${a.filter(r => r.auto === 'away').length}` : 'Chưa có kết quả.';
+    $('#aStat').textContent = a.length ? `${a.length} bài${a.length > t.length ? ' (' + (a.length - t.length) + ' bài tự do không tính điểm)' : ''} · ` + (t.length ? `Trung bình (thang 10) ${vn1(r1(t.reduce((s, r) => s + (+r.score10 || 0), 0) / t.length))} · Cao nhất ${vn1(Math.max(...t.map(r => +r.score10 || 0)))} · Thấp nhất ${vn1(Math.min(...t.map(r => +r.score10 || 0)))}` : 'Không có bài tính điểm') + ` · Bị thu tự động: ${a.filter(r => r.auto === 'away').length}` : 'Chưa có kết quả.';
     $('#aTbl').innerHTML = `<thead><tr><th><input type="checkbox" id="aAll"></th><th>STT</th><th>Họ và tên</th><th>SBD</th><th>Lớp</th><th>Trường</th><th>Chủ đề</th><th>Chế độ</th><th>Ngôn ngữ</th><th>Điểm /7</th><th>Thang 10</th><th>Thời gian làm</th><th>Thời điểm nộp</th><th>Cảnh báo</th><th>Ghi chú</th><th>Xem</th></tr></thead><tbody>` +
-      a.map((r, i) => `<tr><td><input type="checkbox" data-id="${r.id}" ${ADM.sel.has(r.id) ? 'checked' : ''}></td><td>${i + 1}</td><td class="l">${esc(r.name)}</td><td>${esc(r.sbd)}</td><td>${esc(r.lop)}</td><td>${esc(r.truong)}</td><td>${esc(r.topicName)}</td><td>${MODE_VI[r.mode] || ''}</td><td>${LANG_VI[r.lang] || ''}</td><td><b>${r.mode === 'card' ? r.score + '/' + r.max + ' câu' : vn2(r.score)}</b></td><td><b>${vn1(r.score10)}</b></td><td>${fmtDur(r.dur)}</td><td>${fmtStamp(r.submitAt)}</td><td>${r.warns || 0}</td><td>${r.khongTinh ? '<b class="rv-no">' + MDT.NHAN + '</b> ' : ''}${r.auto === 'away' ? '<b class="rv-no">Tự thu bài (rời màn hình)</b>' : r.auto === 'time' ? 'Hết giờ' : ''}</td><td><button class="btn ghost sm" data-v="${r.id}">👁</button></td></tr>`).join('') + '</tbody>';
+      a.map((r, i) => `<tr><td><input type="checkbox" data-id="${r.id}" ${ADM.sel.has(r.id) ? 'checked' : ''}></td><td>${i + 1}</td><td class="l">${esc(r.name)}</td><td>${esc(r.sbd)}</td><td>${esc(r.lop)}</td><td>${esc(r.truong)}</td><td>${esc(r.topicName)}</td><td>${MODE_VI[r.mode] || ''}</td><td>${LANG_VI[r.lang] || ''}</td><td><b>${r.mode === 'card' ? vnDiem(r.score) + '/' + vnDiem(r.max) + ' đ' : vn2(r.score)}</b></td><td><b>${vn1(r.score10)}</b></td><td>${fmtDur(r.dur)}</td><td>${fmtStamp(r.submitAt)}</td><td>${r.warns || 0}</td><td>${r.khongTinh ? '<b class="rv-no">' + MDT.NHAN + '</b> ' : ''}${r.auto === 'away' ? '<b class="rv-no">Tự thu bài (rời màn hình)</b>' : r.auto === 'time' ? 'Hết giờ' : ''}</td><td><button class="btn ghost sm" data-v="${r.id}">👁</button></td></tr>`).join('') + '</tbody>';
     $$('#aTbl tbody input').forEach(c => c.onchange = () => c.checked ? ADM.sel.add(c.dataset.id) : ADM.sel.delete(c.dataset.id));
     $('#aAll').onchange = e => { a.forEach(r => e.target.checked ? ADM.sel.add(r.id) : ADM.sel.delete(r.id)); draw(); };
-    $$('#aTbl [data-v]').forEach(b => b.onclick = () => { const r = all.find(x => x.id === b.dataset.v) || store.get(LS_RES, []).find(x => x.id === b.dataset.v); if (r.mode === 'card') return modal('rvBox', '🪪 ' + esc(r.name) + ' – ' + r.score + '/' + r.max + ' câu đúng', `<p>Phiên: <b>${esc(r.topicName)}</b> · Thẻ số ${r.card}</p><p class="mono">Bài làm: ${String(r.answers).split('').map((c, i) => `<span class="${c === r.keyStr[i] ? 'rv-ok' : 'rv-no'}">${c}</span>`).join(' ')}</p><p class="mono">Đáp án: ${r.keyStr.split('').join(' ')}</p><p>Điểm thang 10: <b>${vn1(r.score10)}</b></p>`, `<button class="btn main" onclick="closeModal('rvBox')">Đóng</button>`);
+    $$('#aTbl [data-v]').forEach(b => b.onclick = () => { const r = all.find(x => x.id === b.dataset.v) || store.get(LS_RES, []).find(x => x.id === b.dataset.v); if (r.mode === 'card') return xemBaiThe(r);
       modal('rvBox', '👁 ' + esc(r.name) + ' – ' + vn2(r.score) + '/7', reviewHTML(r, 'vi'), `<button class="btn main" onclick="closeModal('rvBox')">Đóng</button>`); });
   };
-  draw();
+  draw(); phienTheVe($('#aThe'), () => store.get(LS_CHIST, []), () => renderAdmin('res'));
   [['#aTopic', 'topic'], ['#aMode', 'mode'], ['#aLop', 'lop'], ['#aTruong', 'truong'], ['#aSort', 'sort']].forEach(([id, k]) => $(id).onchange = e => { ADM[k] = e.target.value; ADM.sel.clear(); draw(); });
   $('#aXlsx').onclick = () => {
     const a = filtered(); if (!a.length) return toast('Chưa có kết quả để xuất'); const now = new Date();
@@ -1082,7 +1102,8 @@ function renderAdmin(tab) {
     $('#wPrev').innerHTML = `<div class="fb show info">📄 <b>${esc(bank.title)}</b> – Phần I: ${bank.mc.length} câu · Phần II: ${bank.tf.length} câu · Phần III: ${bank.sa.length} câu · Có hình: ${nImg} câu</div>` + previewGV(bank);
   };
   drawGV();
-  $('#wTpl').onclick = () => download(makeDocxTemplate(), 'Mau_de_dinh_dang_Word_TheTuongTacAI.docx');
+  $('#wTpl').onclick = () => download(makeDocxTemplate(), 'Mau_de_dinh_dang_Word_HocTotAI.docx');
+  xuatCHBind();
   $('#wFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return; e.target.value = '';
     feedback($('#wFb'), 'info', '⏳ Đang đọc và định dạng lại đề "' + esc(f.name) + '"…'); $('#wNorm').innerHTML = '';
@@ -1123,7 +1144,7 @@ function renderAdmin(tab) {
     try { const v = await NET.hit(false); if (!v) return feedback($('#sFb'), 'info', 'Đang ở chế độ "Chỉ máy này".'); feedback($('#sFb'), 'good', `✔ Kết nối thành công. Máy chủ ghi nhận ${(VISIT_BASE + v.total).toLocaleString('vi-VN')} lượt truy cập (đã gồm ${VISIT_BASE.toLocaleString('vi-VN')} lượt ban đầu).`); }
     catch (e) { feedback($('#sFb'), 'bad', '✘ Không kết nối được: ' + esc(e.message)); }
   };
-  $('#gCode').onclick = () => download(new Blob([APPS_SCRIPT], { type: 'text/plain;charset=utf-8' }), 'MayChu_PhongDoLuongAo_AppsScript.gs.txt');
+  $('#gCode').onclick = () => download(new Blob([APPS_SCRIPT], { type: 'text/plain;charset=utf-8' }), 'MayChu_HocTotAI_AppsScript.gs.txt');
   connectBind();
   $('#sExport').onclick = () => {
     const cfg = Object.assign({}, EMBED, readBK(), { settings: SET, pubUrl: store.get(LS_PUB, '') || EMBED.pubUrl || '' });

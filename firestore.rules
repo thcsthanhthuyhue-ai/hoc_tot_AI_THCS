@@ -85,6 +85,13 @@ service cloud.firestore {
         && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score <= 100;
       allow delete: if isSuper() || isTeacher(); allow update: if false;
     }
+    // Danh sách lớp của "Thẻ tương tác theo lớp" (dùng chung giữa máy tính và điện thoại giáo viên cùng trường)
+    match /lopthe/{id} {
+      allow read: if teacherOf(resource.data.school);
+      allow create: if teacherOf(request.resource.data.school);
+      allow update: if teacherOf(resource.data.school) && request.resource.data.school == resource.data.school;
+      allow delete: if teacherOf(resource.data.school);
+    }
     // Phiên chấm thẻ trực tiếp (máy chiếu ↔ điện thoại giáo viên)
     match /live/{id} {
       allow read: if teacherOf(resource.data.school);

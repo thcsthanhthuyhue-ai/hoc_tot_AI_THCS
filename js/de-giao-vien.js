@@ -312,12 +312,13 @@ async function bankToDocx(bank, note) {
   };
   const imgs = async q => { if (!q.img || !q.img.html) return ''; const srcs = [...q.img.html.matchAll(/src="([^"]+)"/g)].map(m => m[1]); let s = ''; for (const x of srcs) s += await pic(x); return s; };
   const H = 'C00000', bad = q => q._bad ? P('⚠ CẦN SỬA: ' + q._bad.join('; '), { b: true, c: 'C00000', hl: true, sz: 22 }) : '';
-  let body = P(bank.title || 'ĐỀ KIỂM TRA', { b: true, center: true, sz: 30, c: '880E4F' }) + P('(Đề đã được Học tốt AI THCS chuẩn hoá theo mẫu – có thể chỉnh sửa rồi tải lên lại)', { i: true, center: true, sz: 20, c: '1F4E79' });
+  let body = P(bank.title || 'ĐỀ KIỂM TRA', { b: true, center: true, sz: 30, c: '880E4F' }) + P(bank._phu || '(Đề đã được Học tốt AI THCS chuẩn hoá theo mẫu – có thể chỉnh sửa rồi tải lên lại)', { i: true, center: true, sz: 20, c: '1F4E79' });
   if (note) body += P(note, { i: true, sz: 20, c: '1F4E79' });
-  body += PL('TÊN ĐỀ: ', bank.title || 'Đề của giáo viên');
+  if (!bank._them) body += PL('TÊN ĐỀ: ', bank.title || 'Đề của giáo viên');
   if (bank.mc.length) { body += P('PHẦN I', { b: true, c: H }); for (const [i, q] of bank.mc.entries()) { body += bad(q) + PL(`Câu ${i + 1}. `, (q.en ? '[EN] ' : '') + q.q) + await imgs(q) + q.o.map((o, j) => P(`${'ABCD'[j]}. ${o}`)).join('') + PL('Đáp án: ', q._bad && q._bad.some(x => /đáp án/.test(x)) ? '?' : 'ABCD'[q.a], { c: H }) + (q.e ? PL('Lời giải: ', q.e) : ''); } }
   if (bank.tf.length) { body += P('PHẦN II', { b: true, c: H }); for (const [i, q] of bank.tf.entries()) { body += bad(q) + PL(`Câu ${i + 1}. `, (q.en ? '[EN] ' : '') + q.ctx) + await imgs(q) + q.s.map((s, j) => P(`${'abcd'[j]}) ${s[0]}`)).join('') + PL('Đáp án: ', q._bad && q._bad.some(x => /Đ\/S/.test(x)) ? '? ? ? ?' : q.s.map(s => s[1] ? 'Đ' : 'S').join(' '), { c: H }) + (q.e ? PL('Lời giải: ', q.e) : ''); } }
   if (bank.sa.length) { body += P('PHẦN III', { b: true, c: H }); for (const [i, q] of bank.sa.entries()) { body += bad(q) + PL(`Câu ${i + 1}. `, (q.en ? '[EN] ' : '') + q.q) + await imgs(q) + PL('Đáp án: ', q.a || '?', { c: H }) + (q.e ? PL('Lời giải: ', q.e) : ''); } }
+  if (bank._them) body += await bank._them({ P, PL, run, pic, H }); // phần nội dung riêng (xuất câu hỏi luyện tập / kiểm tra của phần mềm)
   body += P('HẾT', { b: true, center: true });
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const exts = [...new Set(media.map(m => m.ext))], mime = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml' };
@@ -327,6 +328,148 @@ async function bankToDocx(bank, note) {
     { name: 'word/_rels/document.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${media.map(m => `<Relationship Id="${m.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.nm}"/>`).join('')}</Relationships>` },
     { name: 'word/document.xml', data: doc }, ...media.map(m => ({ name: m.name, data: m.data }))]);
   return new Blob([z], { type: DOCX_MIME });
+}
+
+/* =====================================================================
+   XUẤT CÂU HỎI CỦA PHẦN MỀM RA WORD (.docx)
+   - Luyện tập: đủ 10 dạng (nhiều lựa chọn, đúng sai, trả lời ngắn, ghép đôi, điền từ,
+     nhiều đáp án, sắp xếp, phân loại, chỉ ra trên hình, tình huống – dữ liệu)
+   - Kiểm tra: 3 phần theo CV 7991. Mỗi câu kèm đáp án và lời giải (chữ đỏ).
+   ===================================================================== */
+/* công thức $…$ và HTML → chữ thường để ghi vào Word */
+function texChu(t) {
+  let x = String(t == null ? '' : t);
+  x = x.replace(/\$([^$]+)\$/g, (m, f) => {
+    let v = f;
+    for (let i = 0; i < 4; i++) v = v.replace(/\\(?:d|t)?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)').replace(/\\(?:text|mathrm|mathbf|textbf|mbox|operatorname)\{([^{}]*)\}/g, '$1');
+    const sup = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '+': '⁺' }, sub = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
+    const SYM = { times: '×', cdot: '·', div: ':', approx: '≈', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', pm: '±', to: '→', rightarrow: '→', Rightarrow: '⇒', leftarrow: '←', circ: '°', degree: '°', Delta: 'Δ', delta: 'δ', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', omega: 'ω', Omega: 'Ω', theta: 'θ', infty: '∞', percent: '%', ldots: '…', dots: '…', quad: ' ', qquad: '  ' };
+    v = v.replace(/\^\{?\\circ\}?/g, '°').replace(/\{,\}/g, ',').replace(/\\[,;:! ]/g, ' ').replace(/\\%/g, '%').replace(/\\left|\\right/g, '')
+      .replace(/\\([A-Za-z]+)/g, (m2, w) => SYM[w] !== undefined ? SYM[w] : '')
+      .replace(/\^\{([^{}]*)\}|\^(.)/g, (m2, a, b) => [...(a !== undefined ? a : b)].map(c => sup[c] || c).join(''))
+      .replace(/_\{([^{}]*)\}|_(.)/g, (m2, a, b) => [...(a !== undefined ? a : b)].map(c => sub[c] || c).join(''))
+      .replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+    return v;
+  });
+  x = x.replace(/<\/t[dh]>\s*<t[dh][^>]*>/gi, ' | ').replace(/<\/tr>/gi, '<br>').replace(/<br\s*\/?>/gi, '<br>').replace(/<\/p>\s*<p[^>]*>/gi, '<br>').replace(/<\/(p|div|li|table)>/gi, '<br>')
+    .replace(/<(?!br>)[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '‹').replace(/&gt;/g, '›').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/(<br>\s*)+/g, '<br>').replace(/^(<br>)+|(<br>)+$/g, '').replace(/[ \t]+/g, ' ');
+  return x.trim();
+}
+/* hình SVG của phần mềm → ảnh PNG (để chèn vào Word); pts = các điểm đánh số của dạng "chỉ ra trên hình" */
+function svgSangPNG(svg, pts) {
+  return new Promise(res => {
+    try {
+      const vb = (svg.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/) || [0, 600, 300]).slice(1).map(Number), k = Math.max(1, Math.min(2, 1400 / vb[0]));
+      let t = svg.replace(/<svg\b([^>]*)>/, (m, at) => '<svg' + at.replace(/\sstyle="[^"]*"/, '').replace(/\s(width|height)="[^"]*"/g, '') + ` width="${Math.round(vb[0] * k)}" height="${Math.round(vb[1] * k)}">`);
+      if (!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(t)) t = t.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas'); c.width = Math.round(vb[0] * k); c.height = Math.round(vb[1] * k); const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        (pts || []).forEach(([x, y], j) => { const r = 15 * k; g.beginPath(); g.arc(x * k, y * k, r, 0, 7); g.fillStyle = '#c2185b'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+          g.fillStyle = '#fff'; g.font = `bold ${Math.round(17 * k)}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(j + 1), x * k, y * k + 1); });
+        try { res(c.toDataURL('image/png')); } catch (_) { res(''); }
+      };
+      im.onerror = () => res('');
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t);
+    } catch (_) { res(''); }
+  });
+}
+async function hinhPNG(spec, pts) {
+  if (!spec) return '';
+  if (spec.html) { const m = String(spec.html).match(/src="(data:image\/[^"]+)"/); return m ? m[1] : ''; }
+  if (!IMGK[spec.k]) return '';
+  try { const svg = IMGK[spec.k](spec); return /<svg/.test(svg) ? await svgSangPNG(svg.slice(svg.indexOf('<svg')), pts) : ''; } catch (_) { return ''; }
+}
+const xaoTron = a => shuffledIdx(a.length).map(i => a[i]);
+async function xuatCauHoiDocx(topicIds, cheDo) {
+  const old = LANG; LANG = 'vi'; TEX_DEC = ',';
+  const T = o => texChu(tr(o)), ABCD = 'ABCDEFGH', DO = 'C00000';
+  const DANG = cheDo === 'kt' ? [['mc', 'PHẦN I. Trắc nghiệm nhiều phương án lựa chọn'], ['tf', 'PHẦN II. Trắc nghiệm đúng sai'], ['sa', 'PHẦN III. Trắc nghiệm trả lời ngắn']]
+    : [['mc', 'Dạng 1. Nhiều phương án lựa chọn'], ['tf', 'Dạng 2. Đúng – sai'], ['sa', 'Dạng 3. Trả lời ngắn'], ['mt', 'Dạng 4. Ghép đôi'], ['fl', 'Dạng 5. Điền từ'],
+      ['ms', 'Dạng 6. Nhiều đáp án đúng'], ['od', 'Dạng 7. Sắp xếp thứ tự'], ['cl', 'Dạng 8. Phân loại, xếp nhóm'], ['hs', 'Dạng 9. Chỉ ra trên hình'], ['ds', 'Dạng 10. Tình huống – dữ liệu']];
+  let tong = 0;
+  const them = async ({ P, PL, run, pic }) => {
+    let b = '';
+    const hinh = async (spec, pts) => { const src = await hinhPNG(spec, pts); return src ? await pic(src) : ''; };
+    const DA = (t, nhan = 'Đáp án: ') => PL(nhan, t, { c: DO });
+    const LG = e => e && T(e) ? PL('Lời giải: ', T(e), { i: true, c: '1F4E79' }) : '';
+    for (const id of topicIds) {
+      const B = BANKS[id]; if (!B) continue;
+      b += P(topicName(id, 'vi'), { b: true, sz: 30, c: '880E4F' });
+      for (const [p, ten] of DANG) {
+        const ds = B[p] || []; if (!ds.length) continue;
+        b += P(ten + ` (${ds.length} câu)`, { b: true, c: DO, sz: 26 });
+        for (const [i, q] of ds.entries()) {
+          tong++; const so = `Câu ${i + 1}. `, lv = q.lv ? ` [${{ B: 'Biết', H: 'Hiểu', V: 'Vận dụng' }[q.lv] || q.lv}]` : '';
+          if (p === 'mc') {
+            const dung = q.a || 0, ord = xaoTron(q.o.map((_, j) => j));
+            b += PL(so, T(q.q) + lv) + await hinh(q.img) + ord.map((oi, j) => P(`${ABCD[j]}. ${T(q.o[oi])}`)).join('') + DA(ABCD[ord.indexOf(dung)]) + LG(q.e);
+          } else if (p === 'tf') {
+            b += PL(so, T(q.ctx)) + await hinh(q.img) + q.s.map((x, j) => P(`${'abcd'[j]}) ${T(x[0])}`)).join('');
+            b += DA(q.s.map((x, j) => `${'abcd'[j]}) ${x[1] ? 'Đúng' : 'Sai'}`).join('   ')) + q.s.map((x, j) => x[3] && T(x[3]) ? PL(`Giải thích ${'abcd'[j]}): `, T(x[3]), { i: true, c: '1F4E79' }) : '').join('');
+          } else if (p === 'sa') {
+            b += PL(so, T(q.q) + lv) + await hinh(q.img) + DA(String(q.a).replace('.', ',') + (q.type === 'set' ? ' (dãy số theo thứ tự tăng dần)' : '')) + LG(q.e);
+          } else if (p === 'mt') {
+            const phai = xaoTron(q.pairs.map((_, j) => j)), chu = 'abcdefghijklmnop';
+            b += PL(so, T(q.q)) + P('Cột A:', { b: true }) + q.pairs.map((x, j) => P(`${j + 1}. ${T(x[0])}`)).join('') + P('Cột B:', { b: true }) + phai.map((pj, j) => P(`${chu[j]}. ${T(q.pairs[pj][1])}`)).join('');
+            b += DA(q.pairs.map((_, j) => `${j + 1} – ${chu[phai.indexOf(j)]}`).join(';  '));
+          } else if (p === 'fl') {
+            let n = 0; const cau = T(q.q).replace(/_{3,}/g, () => `(${++n}) ……………`);
+            b += PL(so, cau);
+            const tu = (q.a || []).map(x => String(tr(x)).split('|')[0]);
+            if (q.bank) b += PL('Từ gợi ý: ', xaoTron(tu.concat(q.bank.map(x => T(x)))).join(' / '), { i: true });
+            b += DA((q.a || []).map((x, j) => { const v = String(tr(x)).split('|'); return `(${j + 1}) ${v[0]}${v.length > 1 ? ' (chấp nhận: ' + v.slice(1).join(', ') + ')' : ''}`; }).join(';  '));
+          } else if (p === 'ms') {
+            b += PL(so, T(q.q) + ' (chọn TẤT CẢ phương án đúng)') + q.o.map((o, j) => P(`${ABCD[j]}. ${T(o)}`)).join('') + DA((q.a || []).map(j => ABCD[j]).join(', '));
+          } else if (p === 'od') {
+            const ord = xaoTron(q.o.map((_, j) => j));
+            b += PL(so, T(q.q)) + ord.map((oi, j) => P(`${ABCD[j]}. ${T(q.o[oi])}`)).join('') + DA(q.o.map((_, j) => ABCD[ord.indexOf(j)]).join(' → '));
+          } else if (p === 'cl') {
+            const ord = xaoTron(q.o.map((_, j) => j));
+            b += PL(so, T(q.q)) + PL('Các nhóm: ', q.g.map((g, j) => `Nhóm ${j + 1}: ${T(g)}`).join(';  '), { i: true }) + ord.map((oi, j) => P(`${j + 1}. ${T(q.o[oi][0])}`)).join('');
+            b += DA(q.g.map((g, gi) => `${T(g)}: ` + ord.map((oi, j) => q.o[oi][1] === gi ? j + 1 : 0).filter(Boolean).join(', ')).join(';  '));
+          } else if (p === 'hs') {
+            b += PL(so, T(q.q)) + await hinh(q.hinh, q.pts) + P(`(Chọn một trong các vị trí đánh số 1 – ${q.pts.length} trên hình)`, { i: true, sz: 22 }) + DA('vị trí số ' + (q.a + 1));
+          } else if (p === 'ds') {
+            b += PL(so, T(q.q)) + await hinh(q.img) + P(T(q.ctx)) ;
+            for (const [j, x] of q.sub.entries()) { const ord = xaoTron(x.o.map((_, z) => z)); b += PL(`${j + 1}) `, T(x.q)) + ord.map((oi, z) => P(`   ${ABCD[z]}. ${T(x.o[oi])}`)).join('') + DA(ABCD[ord.indexOf(0)], `Đáp án ${j + 1}): `); }
+          }
+        }
+      }
+    }
+    return b;
+  };
+  try {
+    const tieuDe = (cheDo === 'kt' ? 'NGÂN HÀNG CÂU HỎI KIỂM TRA' : 'CÂU HỎI LUYỆN TẬP') + ' – TRÍ TUỆ NHÂN TẠO THCS';
+    const blob = await bankToDocx({ title: tieuDe, mc: [], tf: [], sa: [], _them: them, _phu: `Học tốt AI THCS – xuất ngày ${new Date().toLocaleDateString('vi-VN')}. Phương án được trộn lại; đáp án và lời giải ghi màu đỏ/xanh sau mỗi câu.` });
+    return { blob, tong };
+  } finally { LANG = old; TEX_DEC = old === 'en' ? '.' : ','; }
+}
+/* khung chọn bài/chương + nút xuất (dùng trong 🔐 Quản trị) */
+function xuatCHHTML() {
+  const opt = ALLT().map(t => isCH(t.id) ? `<option value="${t.id}">🏆 Cả chương: ${esc(tr(CH_TITLE[t.n]) || t.name.vi)}</option>` : `<option value="${t.id}">&nbsp;&nbsp;${esc(t.name.vi)}</option>`).join('');
+  return `<fieldset class="fs" id="xcFs"><legend>📝 Xuất câu hỏi của phần mềm ra Word</legend>
+    <p class="note">Tải về toàn bộ câu hỏi của một bài hoặc cả chương, kèm <b>đáp án và lời giải</b>, để in phiếu học tập, ôn tập hoặc chỉnh sửa. <b>Luyện tập</b>: đủ 10 dạng câu hỏi; <b>Kiểm tra</b>: 3 phần theo CV 7991.</p>
+    <div class="row"><select class="sel" id="xcT"><option value="ALL">📚 Tất cả các chương</option>${opt}</select>
+      <select class="sel" id="xcM"><option value="lt">📝 Câu hỏi LUYỆN TẬP (10 dạng)</option><option value="kt">🧪 Ngân hàng câu hỏi KIỂM TRA (3 phần)</option></select>
+      <button class="btn main" id="xcGo">⬇ Xuất câu hỏi (.docx)</button></div></fieldset>`;
+}
+function xuatCHBind() {
+  const go = $('#xcGo'); if (!go) return;
+  go.onclick = async () => {
+    if (!await xacNhanQuanTri()) return;
+    const v = $('#xcT').value, m = $('#xcM').value;
+    const ids = v === 'ALL' ? TOPICS.map(t => t.id) : isCH(v) ? chTopics(v).map(t => t.id) : [v];
+    go.disabled = true; const cu = go.textContent; go.textContent = '⏳ Đang tạo file…';
+    try {
+      const { blob, tong } = await xuatCauHoiDocx(ids.filter(id => BANKS[id]), m);
+      const ten = v === 'ALL' ? 'AI_THCS' : isCH(v) ? 'Lop_' + v.slice(2) : slugId(topicName(v, 'vi'));
+      download(blob, (m === 'kt' ? 'NganHang_KiemTra_' : 'CauHoi_LuyenTap_') + ten + '.docx'); toast(`✔ Đã xuất ${tong} câu hỏi`);
+    } catch (e) { toast('✘ ' + e.message); }
+    go.disabled = false; go.textContent = cu;
+  };
 }
 
 IMGK.raw = s => s.html;

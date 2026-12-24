@@ -14,12 +14,13 @@ function themKhoi(k) {
   const so = k.so;
   KP[so] = { so, ten: k.ten, bai: k.bai };
   themChuong({ so, thuMuc: 'lop' + so, ten: L(k.ten, k.en || k.ten, k.en || k.ten),
-    kiemTra: { name: L(`Kiểm tra tổng hợp Lớp ${so} (13 bài)`, `Grade ${so} review test (13 lessons)`, `Contrôle de synthèse – niveau ${so}`), desc: L(`Câu hỏi trộn ngẫu nhiên từ cả 13 bài AI lớp ${so}.`, `Questions mixed from all 13 grade ${so} AI lessons.`, `Questions mélangées des 13 leçons.`) },
+    kiemTra: { name: L(`Kiểm tra tổng hợp Lớp ${so} (12 bài)`, `Grade ${so} review test (12 lessons)`, `Contrôle de synthèse – niveau ${so}`), desc: L(`Câu hỏi trộn ngẫu nhiên từ cả 12 bài AI lớp ${so}.`, `Questions mixed from all 12 grade ${so} AI lessons.`, `Questions mélangées des 12 leçons.`) },
     bai: k.bai.map(b => ({ id: `L${so}B${b.so}`, icon: b.ic || '🤖', name: L(`Bài ${b.so}. ${b.ten}`, `Lesson ${b.so}. ${b.en || b.ten}`, `Leçon ${b.so}. ${b.en || b.ten}`), desc: L(b.nho || '', b.nho || '', b.nho || '') })) });
   k.bai.forEach(b => {
     const arr = v => v ? (Array.isArray(v) ? v : [v]) : [];
     BANKS[`L${so}B${b.so}`] = { mc: arr(b.mc), tf: arr(b.tf), sa: arr(b.sa), mt: arr(b.mt), fl: arr(b.fl), ms: arr(b.ms), od: arr(b.od), cl: arr(b.cl) };
     BANKS[`L${so}B${b.so}`].mc.forEach(q => { if (q.a === undefined) q.a = 0; });
+    ['mc', 'tf', 'sa'].forEach(p => BANKS[`L${so}B${b.so}`][p].forEach(q => q.tay = 1)); // câu soạn trực tiếp theo sách giáo khoa
     boSungBai(BANKS[`L${so}B${b.so}`], b, so);
     /* câu đúng sai chưa có hình: dùng hình minh hoạ của bài làm hình quan sát (cùng chủ đề bài học) */
     if (b.hinh) BANKS[`L${so}B${b.so}`].tf.forEach(t => { if (!t.img) t.img = b.hinh; });
@@ -83,15 +84,15 @@ function boSungBai(B, b, so) {
   const dsOD = od ? od.o.map(vi) : [], qOD = od ? vi(od.q).replace(/^Sắp xếp\s*/i, '').replace(/\.$/, '') : '';
   const mc = [], tf = [], sa = [];
   /* ---- nhiều lựa chọn ---- */
-  if (dsOD.length >= 4) [1, 2].forEach(z => { const k = Math.min(dsOD.length, z === 1 ? 2 : dsOD.length - 1) - 1; const sai = tron(dsOD.filter((_, i) => i !== k)).slice(0, 3);
-    mc.push(MC('H', `Sơ đồ thể hiện ${qOD}. Bước bị che (số ${k + 1}) là`, [dsOD[k]].concat(sai), `Thứ tự đúng: ${dsOD.join(' → ')}.`, { k: 'ai_flow', s: dsOD.slice(0, 6), an: k + 1 })); });
   if (mt) { const ps = mt.pairs.map(p => [vi(p[0]), vi(p[1])]); tron(ps.map((_, i) => i)).forEach(i => { const sai = tron([...new Set(ps.map(p => p[1]))].filter(x => x !== ps[i][1])).slice(0, 3); if (sai.length < 3) return;
     mc.push(MC('B', `${vi(mt.q).replace(/\.$/, '')}: "${ps[i][0]}" tương ứng với`, [ps[i][1]].concat(sai), `"${ps[i][0]}" – "${ps[i][1]}".`)); }); }
+  if (cl) cl.g.forEach((g, k) => { const cua = cl.o.filter(o => o[1] === k).map(o => vi(o[0])), khac = cl.o.filter(o => o[1] !== k).map(o => vi(o[0])); if (!cua.length || khac.length < 3) return;
+    cua.forEach(c => mc.push(MC('H', `${vi(cl.q).replace(/\?$/, '')} – mục nào thuộc nhóm "${vi(g)}"?`, [c].concat(tron(khac).slice(0, 3)), `Nhóm "${vi(g)}": ${cua.join('; ')}.`))); });
+  if (dsOD.length >= 4) [1, 2].forEach(z => { const k = Math.min(dsOD.length, z === 1 ? 2 : dsOD.length - 1) - 1; const sai = tron(dsOD.filter((_, i) => i !== k)).slice(0, 3);
+    mc.push(MC('H', `Sơ đồ thể hiện ${qOD}. Bước bị che (số ${k + 1}) là`, [dsOD[k]].concat(sai), `Thứ tự đúng: ${dsOD.join(' → ')}.`, { k: 'ai_flow', s: dsOD.slice(0, 6), an: k + 1 })); });
   tron(nh.map((_, i) => i)).forEach(i => { const cua = nh[i].slice(1), khac = [...new Set(la.filter(l => l[0] !== i).map(l => l[1]))]; if (!cua.length || khac.length < 3) return;
     const an = nh.map((n, j) => j === i ? [n[0]].concat(n.slice(1).map(() => '❓')) : n);
     mc.push(MC('H', `Quan sát sơ đồ tư duy "${b.tt[0]}". Các ý của nhánh "${nh[i][0]}" đang bị che. Ý nào thuộc nhánh này?`, [cua[Math.floor(R() * cua.length)]].concat(tron(khac).slice(0, 3)), `Nhánh "${nh[i][0]}": ${cua.join('; ')}.`, { k: 'ai_sodo', g: b.tt[0], n: an })); });
-  if (cl) cl.g.forEach((g, k) => { const cua = cl.o.filter(o => o[1] === k).map(o => vi(o[0])), khac = cl.o.filter(o => o[1] !== k).map(o => vi(o[0])); if (!cua.length || khac.length < 3) return;
-    cua.forEach(c => mc.push(MC('H', `${vi(cl.q).replace(/\?$/, '')} – mục nào thuộc nhóm "${vi(g)}"?`, [c].concat(tron(khac).slice(0, 3)), `Nhóm "${vi(g)}": ${cua.join('; ')}.`))); });
   nh.forEach((n, i) => { const cua = n.slice(1), khac = [...new Set(la.filter(l => l[0] !== i).map(l => l[1]))]; if (cua.length < 2 || khac.length < 3) return;
     mc.push(MC('B', `Trong bài "${b.ten}", ý nào thuộc nội dung "${n[0]}"?`, [cua[cua.length - 1]].concat(tron(khac).slice(0, 3)), `"${n[0]}": ${cua.join('; ')}.`)); });
   /* ---- đúng sai (4 ý) ---- */

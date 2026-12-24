@@ -39,8 +39,6 @@ Ví dụ dưới đây dùng tài khoản `thcsthanhthuyhue-ai`, giống như *P
 1. Mở tệp trên GitHub, bấm ✏️ để sửa (hoặc tải tệp mới lên đè tệp cũ), rồi **Commit**.
 2. Mở `index.html` và tăng số phiên bản ở dòng `const V = '?v=…'`, ví dụ `20261203h2` → `20261203h3`, để máy học sinh tải bản mới thay vì dùng bản cũ trong bộ nhớ đệm.
 
-## 6. Lưu kết quả chung (tuỳ chọn)
+## 6. Lưu kết quả chung và quét bằng nhiều điện thoại
 
-Mặc định, kết quả lưu **trên máy đang dùng**, đủ cho một giáo viên cầm một điện thoại chấm thẻ.
-
-Nếu muốn nhiều máy cùng gửi kết quả về một nơi, xem hướng dẫn kết nối Firebase của dự án *Phòng học đa năng KHTN 6*. Cách làm giống hệt: điền cấu hình vào `js/cau-hinh.js` và dùng tệp `firestore.rules` có sẵn.
+Phần mềm đã nối sẵn Firebase (dùng chung với *Phòng học đa năng KHTN 6*), không phải làm gì thêm. Muốn dùng dự án Firebase riêng: thay cấu hình trong `js/cau-hinh.js` và dán tệp `firestore.rules` vào Firebase → Firestore → Rules → Publish.

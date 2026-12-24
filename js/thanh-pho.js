@@ -99,7 +99,7 @@ async function cityReauth(what) {
 }
 
 /* ================== QUẢN TRỊ – CHẾ ĐỘ THÀNH PHỐ ================== */
-const SUBJECTS = ['Khoa học tự nhiên', 'Toán', 'Ngữ văn', 'Tiếng Anh', 'Lịch sử và Địa lí', 'Giáo dục công dân', 'Công nghệ', 'Tin học', 'Hoạt động trải nghiệm', 'Khác'];
+const SUBJECTS = ['Trí tuệ nhân tạo', 'Khoa học tự nhiên', 'Toán', 'Ngữ văn', 'Tiếng Anh', 'Lịch sử và Địa lí', 'Giáo dục công dân', 'Công nghệ', 'Tin học', 'Hoạt động trải nghiệm', 'Khác'];
 const EN_POINTS = [1, 1.5, 2, 2.5, 3, 4, 5];
 /* đọc bảng Excel/CSV theo tên cột (không phân biệt dấu) */
 async function readTable(f, spec, need) {
@@ -117,7 +117,7 @@ async function shrinkBankImages(bank, maxW = 900, q = 0.78) {
   for (const p of ['mc', 'tf', 'sa']) for (const it of bank[p]) if (it.img && it.img.html) { let h = it.img.html; for (const m of [...h.matchAll(/src="([^"]+)"/g)]) h = h.replace(m[1], await one(m[1])); it.img.html = h; }
   return JSON.stringify(bank).length;
 }
-let CADM = { tab: 'res', sch: null, res: [], sort: 'timeDesc', f: { topic: 'ALL', mode: 'ALL', lop: 'ALL', truong: 'ALL', q: '', d1: '', d2: '', s1: null, s2: null }, sel: new Set() };
+let CADM = { tab: 'res', sch: null, res: [], sort: 'timeDesc', f: { topic: 'ALL', mode: 'ALL', lop: 'ALL', truong: 'ALL', q: '', d1: '', d2: '', s1: null, s2: null }, sel: new Set(), hist: [] };
 async function openCityAdmin(tab) {
   if (!await cityLogin()) return;
   if (!CITY.isSuper() && !(CITY.PROF && CITY.PROF.approved)) return toast('Tài khoản chưa được duyệt');
@@ -134,14 +134,15 @@ function renderCityAdmin(tab) {
   const who = SUP ? 'Quản trị tổng' : `${esc(P.name || '')} · ${esc(CITY.schoolName(P.school, S))}${P.role === 'school_admin' ? ' · Quản trị trường' : ''}`;
   const body = `<p class="note">👤 ${esc(CITY.U.email)} – ${who}</p><div class="adm-tabs">${tabs.map(([t, n]) => `<button data-t="${t}">${n}</button>`).join('')}</div><div id="cadmHelp"></div><div id="cadm"></div>`;
   modal('admin', '🔐 Quản trị – Học tốt AI THCS', body, `<button class="btn ghost" onclick="closeModal('admin')">Đóng</button>`);
-  $$('#admin .adm-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === tab); b.onclick = () => renderCityAdmin(b.dataset.t); });
+  $$('#admin .adm-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === tab); b.onclick = () => { if (b.dataset.t !== tab) CADM.hist.push(tab); renderCityAdmin(b.dataset.t); }; });
+  $('#admin')._back = () => { if (tab === 'live' && typeof theBack === 'function' && theBack()) return true; const t = CADM.hist.pop(); if (!t) return false; renderCityAdmin(t); return true; }; // ◀: về thẻ trước
   $('#cadmHelp').innerHTML = huongDan(tab);
   const box = $('#cadm'); const F = { res: cRes, exam: cExam, ros: cRos, live: cLive, pub: cPub, acc: cAcc, sch: cSch, set: cSet, srv: cSrv, me: cMe }[tab];
   F(box, { SUP, P, S, schSel });
 }
 /* ---------- 📊 KẾT QUẢ (chỉ của trường mình) ---------- */
 async function cityResults(sid) {
-  const rd = a => a.map(d => { try { const r = JSON.parse(d.json); r._doc = d._id; return r; } catch (_) { return null; } }).filter(Boolean);
+  const rd = a => a.map(d => { try { const r = JSON.parse(d.json); if (r.app !== 'ai') return null; r._doc = d._id; return r; } catch (_) { return null; } }).filter(Boolean);
   if (CITY.isSuper() && sid === 'ALL') return rd(await CITY.list('results'));
   const s = sid === 'ALL' ? CITY.school() : sid;
   const [a, b] = await Promise.all([CITY.query('results', [['school', '==', s]]), CITY.query('results', [['examSchool', '==', s]])]);
@@ -161,7 +162,8 @@ async function cRes(box, { SUP, S, schSel }) {
     <select class="sel" id="fS">${opt('ALL', 'Mọi trường', CADM.f.truong)}${uniq('truong').map(v => opt(v, v, CADM.f.truong)).join('')}</select>
     <select class="sel" id="fO">${[['timeDesc', 'Nộp gần nhất'], ['timeAsc', 'Nộp sớm nhất'], ['scoreDesc', 'Điểm cao → thấp'], ['scoreAsc', 'Điểm thấp → cao'], ['lop', 'Theo lớp'], ['name', 'Theo tên']].map(([v, t]) => opt(v, t, CADM.sort)).join('')}</select></div>
     ${boLocHTML('cF', CADM.f)}
-    <div class="row"><button class="btn main" id="crX">⬇ Excel</button><button class="btn ghost" id="crDel">🗑 Xoá đã chọn</button></div><div class="note" id="crSt"></div><div class="adm-wrap"><table class="adm-table" id="crT"></table></div>`;
+    <div class="row"><button class="btn main" id="crX">⬇ Excel</button><button class="btn ghost" id="crDel">🗑 Xoá đã chọn</button></div><div id="crThe"></div><div class="note" id="crSt"></div><div class="adm-wrap"><table class="adm-table" id="crT"></table></div>`;
+  phienTheVe($('#crThe'), async () => { const L = await LIVE.list().catch(() => []); return L.length ? L : store.get(LS_CHIST, []); }, () => cRes(box, arguments[1]), async s => { await cardRosterFor(s); return s; });
   const ln = n => { const p = String(n).trim().split(' '); return p[p.length - 1] + ' ' + n; }, cmp = (x, y) => String(x).localeCompare(String(y), 'vi', { numeric: true });
   const list = () => all.filter(r => (CADM.f.topic === 'ALL' || r.topic === CADM.f.topic) && (CADM.f.mode === 'ALL' || r.mode === CADM.f.mode) && (CADM.f.lop === 'ALL' || r.lop === CADM.f.lop) && (CADM.f.truong === 'ALL' || r.truong === CADM.f.truong) && khopBoLoc(r, CADM.f))
     .sort({ timeDesc: (x, y) => y.submitAt.localeCompare(x.submitAt), timeAsc: (x, y) => x.submitAt.localeCompare(y.submitAt), scoreDesc: (x, y) => y.score10 - x.score10 || x.dur - y.dur, scoreAsc: (x, y) => x.score10 - y.score10, lop: (x, y) => cmp(x.lop, y.lop) || cmp(ln(x.name), ln(y.name)), name: (x, y) => cmp(ln(x.name), ln(y.name)) }[CADM.sort]);
@@ -173,7 +175,7 @@ async function cRes(box, { SUP, S, schSel }) {
       a.map((r, i) => `<tr><td><input type="checkbox" data-id="${r.id}" ${CADM.sel.has(r.id) ? 'checked' : ''}></td><td>${i + 1}</td><td class="l">${esc(r.name)}</td><td>${esc(r.sbd)}</td><td>${esc(r.lop)}</td><td>${esc(r.truong)}</td><td>${esc(r.topicName)}</td><td>${MODE_VI[r.mode] || ''}</td><td><b>${vn1(r.score10)}</b></td><td>${r.enPts ? '🇬🇧 ' + vn1(r.enPts) : ''}</td><td>${fmtDur(r.dur)}</td><td>${fmtStamp(r.submitAt)}</td><td>${r.khongTinh ? '<b class="rv-no">' + MDT.NHAN + '</b> ' : ''}${r.auto === 'away' ? '<b class="rv-no">Tự thu (rời màn hình)</b>' : r.auto === 'time' ? 'Hết giờ' : ''}</td><td><button class="btn ghost sm" data-v="${r.id}">👁</button></td></tr>`).join('') + '</tbody>';
     $$('#crT tbody input').forEach(c => c.onchange = () => c.checked ? CADM.sel.add(c.dataset.id) : CADM.sel.delete(c.dataset.id));
     $('#crAll').onchange = e => { a.forEach(r => e.target.checked ? CADM.sel.add(r.id) : CADM.sel.delete(r.id)); draw(); };
-    $$('#crT [data-v]').forEach(b => b.onclick = async () => { const r = all.find(x => x.id === b.dataset.v); if (r.mode === 'card') return modal('rvBox', '🪪 ' + esc(r.name), `<p class="mono">Bài làm: ${esc(r.answers)}<br>Đáp án: ${esc(r.keyStr)}</p><p>Điểm: <b>${vn1(r.score10)}</b></p>`, `<button class="btn main" onclick="closeModal('rvBox')">Đóng</button>`);
+    $$('#crT [data-v]').forEach(b => b.onclick = async () => { const r = all.find(x => x.id === b.dataset.v); if (r.mode === 'card') return xemBaiThe(r);
       try { if (/^EX_/.test(r.topic) && !BANKS[r.topic]) { const m = await CITY.get('exams/' + r.topic.slice(3)); installExam(m || { _id: r.topic.slice(3), title: r.topicName }, await CITY.examBank(r.topic.slice(3))); } modal('rvBox', '👁 ' + esc(r.name) + ' – ' + vn1(r.score10) + ' điểm', reviewHTML(r, 'vi'), `<button class="btn main" onclick="closeModal('rvBox')">Đóng</button>`); } catch (e) { toast('✘ ' + e.message); } });
   };
   draw(); boLocGan('cF', CADM.f, () => { CADM.sel.clear(); draw(); });
@@ -197,10 +199,11 @@ function enLabel(e) { return !e || !e.mode || e.mode === 'none' ? '' : e.mode ==
 async function cExam(box, ctx) {
   const { SUP, P, S, schSel } = ctx, sid = SUP ? (CADM.sch === 'ALL' ? null : CADM.sch) : P.school;
   box.innerHTML = `<div class="row">${SUP ? 'Trường: ' + schSel('ceSch', true) : 'Đề của trường ' + schSel()}<label class="btn main">⬆ Đăng đề mới (Word / PDF)<input type="file" id="ceFile" accept=".docx,.pdf" hidden></label><button class="btn" id="ceTpl">⬇ Mẫu đề Word</button></div>
-    <div id="ceNew"></div><div class="fb" id="ceFb"></div><input class="inp zq" type="search" id="ceQ" autocomplete="off" placeholder="🔎 Tìm đề theo tên, môn, lớp, ngày, giáo viên…"><div class="adm-wrap"><table class="adm-table" id="ceT"><tr><td>⏳ Đang tải…</td></tr></table></div>
+    <div id="ceNew"></div><div class="fb" id="ceFb"></div><input class="inp zq" type="search" id="ceQ" autocomplete="off" placeholder="🔎 Tìm đề theo tên, môn, lớp, ngày, giáo viên…"><div class="adm-wrap"><table class="adm-table" id="ceT"><tr><td>⏳ Đang tải…</td></tr></table></div>${xuatCHHTML()}
     <p class="note">Học sinh chọn đề theo <b>trường, khối/lớp, môn, ngày, giáo viên</b>. Mỗi lần vào làm, phần mềm trộn thứ tự câu và phương án A–D. Giáo viên trường khác chỉ làm được đề khi vào với vai thí sinh tự do; kết quả chỉ trường ra đề và trường của học sinh xem được.</p>`;
   if (SUP) $('#ceSch').onchange = e => { CADM.sch = e.target.value; cExam(box, ctx); };
-  $('#ceTpl').onclick = async () => download(await makeDocxTemplate(), 'Mau_de_Word_PhongDoLuongAo.docx');
+  $('#ceTpl').onclick = async () => download(await makeDocxTemplate(), 'Mau_de_Word_HocTotAI.docx');
+  xuatCHBind();
   const draw = async () => {
     CITY.clear('exams_' + (sid || 'ALL')); let E = [];
     try { E = await CITY.exams(sid); } catch (e) { $('#ceT').innerHTML = `<tr><td class="rv-no">✘ ${esc(e.message)}</td></tr>`; return; }
@@ -250,7 +253,7 @@ async function cExam(box, ctx) {
       if (size > 950000) return feedback($('#ceFb'), 'bad', `✘ Đề quá lớn (${Math.round(size / 1024)} KB, tối đa khoảng 930 KB) do có nhiều hình. Hãy giảm số hình hoặc dùng hình nhỏ hơn rồi tải lên lại.`);
       if (!await cityReauth(`Đăng đề <b>${esc(meta.title)}</b> (${meta.nq} câu mỗi lần làm) cho ${esc(CITY.schoolName(sid, S))}.`)) return;
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      try { ok.title = meta.title; await CITY.create('exambank', id, { school: sid, json: JSON.stringify(ok) }); await CITY.create('exams', id, meta); nb.innerHTML = ''; feedback($('#ceFb'), 'good', `✔ Đã đăng đề "${esc(meta.title)}". Học sinh thấy đề này khi chọn trường ${esc(CITY.schoolName(sid, S))}.`); draw(); }
+      try { ok.title = meta.title; await CITY.create('exambank', id, { school: sid, json: JSON.stringify(ok) }); await CITY.create('exams', id, Object.assign({ app: 'ai' }, meta)); nb.innerHTML = ''; feedback($('#ceFb'), 'good', `✔ Đã đăng đề "${esc(meta.title)}". Học sinh thấy đề này khi chọn trường ${esc(CITY.schoolName(sid, S))}.`); draw(); }
       catch (e) { feedback($('#ceFb'), 'bad', '✘ ' + esc(e.message) + (e.code === 400 ? ' (đề quá lớn? hãy giảm dung lượng hình ảnh)' : '')); }
     };
   };
@@ -361,7 +364,7 @@ function cSet(box) {
   $('#gsSave').onclick = async () => {
     const s = Object.assign({}, SET, { testMinutes: +$('#gsM').value || 45, practiceMinutes: +$('#gsP').value || 45, graceSec: +$('#gsG').value || 6, showAnswers: $('#gsS').checked, fullscreen: $('#gsF').checked, en: { mode: $('#gsEn').value, value: +$('#gsEv').value || 0 } });
     if (!await cityReauth('Lưu cài đặt chung cho toàn hệ thống.')) return;
-    try { await CITY.set('config/settings', { json: JSON.stringify(s) }); SET = s; store.set(LS_SET, SET); toast('✔ Đã lưu'); } catch (e) { toast('✘ ' + e.message); }
+    try { await CITY.set('config/ai_settings', { json: JSON.stringify(s) }); SET = s; store.set(LS_SET, SET); toast('✔ Đã lưu'); } catch (e) { toast('✘ ' + e.message); }
   };
 }
 /* ---------- 🛠 KẾT NỐI & GITHUB ---------- */
@@ -570,13 +573,32 @@ async function githubZip(fbcfg) {
 let CARD_R = null; // danh sách học sinh dùng cho thẻ (chế độ thành phố: theo trường)
 async function cardRosterFor(s) { if (CITY.on() && s && s.school) { CARD_R = await CITY.roster(s.school).catch(() => []); } else CARD_R = null; return CARD_R; }
 const LIVE = {
-  toDoc(s) { return { school: s.school, owner: s.owner || '', title: s.title, key: s.key, lop: s.lop, topic: s.topic || '', qs: JSON.stringify(s.qs || null), cau: JSON.stringify(s.cau || null), cur: s.cur || 0, ans: JSON.stringify(s.ans), created: s.created, upd: Date.now() }; },
-  fromDoc(d) { return { id: d._id, cloud: true, school: d.school, owner: d.owner, title: d.title, key: d.key, lop: d.lop, topic: d.topic, qs: JSON.parse(d.qs || 'null'), cau: JSON.parse(d.cau || 'null'), cur: d.cur || 0, ans: JSON.parse(d.ans || '[]'), created: d.created, upd: d.upd }; },
-  async create(s) { s.cloud = true; s.school = CITY.isSuper() ? (CADM.sch && CADM.sch !== 'ALL' ? CADM.sch : '') : CITY.school(); s.owner = CITY.U.uid; s.cur = 0; if (!s.school) throw new Error('Quản trị tổng: hãy chọn một trường trước.'); await CITY.create('live', s.id, LIVE.toDoc(s)); return s; },
+  toDoc(s) { return { app: 'ai', school: s.school, owner: s.owner || '', title: s.title, key: s.key, lop: s.lop, topic: s.topic || '', qs: JSON.stringify(s.qs || null), cau: JSON.stringify(s.cau || null), hs: JSON.stringify(s.hs || null), kieu: s.kieu || '', cur: s.cur || 0, ans: JSON.stringify(s.ans), created: s.created, upd: Date.now() }; },
+  fromDoc(d) { return { id: d._id, cloud: true, school: d.school, owner: d.owner, title: d.title, key: d.key, lop: d.lop, topic: d.topic, qs: JSON.parse(d.qs || 'null'), cau: JSON.parse(d.cau || 'null'), hs: JSON.parse(d.hs || 'null'), kieu: d.kieu || '', cur: d.cur || 0, ans: JSON.parse(d.ans || '[]'), _base: d.ans || '[]', created: d.created, upd: d.upd }; },
+  async create(s) { s.cloud = true; s.school = CITY.isSuper() ? (CADM.sch && CADM.sch !== 'ALL' ? CADM.sch : '') : CITY.school(); s.owner = CITY.U.uid; s.cur = 0; s._base = JSON.stringify(s.ans); if (!s.school) throw new Error('Quản trị tổng: hãy chọn một trường trước.'); await CITY.create('live', s.id, LIVE.toDoc(s)); return s; },
   async pull(id) { const d = await CITY.get('live/' + id, await CITY.token()); return d ? LIVE.fromDoc(d) : null; },
-  async list() { const sid = CITY.isSuper() ? (CADM.sch && CADM.sch !== 'ALL' ? CADM.sch : null) : CITY.school(); if (!sid) return []; return (await CITY.query('live', [['school', '==', sid]], await CITY.token())).map(LIVE.fromDoc).sort((a, b) => String(b.created).localeCompare(a.created)); },
+  async list() { const SUP = CITY.isSuper(), sid = SUP ? (CADM.sch && CADM.sch !== 'ALL' ? CADM.sch : null) : CITY.school(); // quản trị tổng chưa chọn trường (vd. trên app điện thoại) → xem phiên của mọi trường
+    if (!sid && !SUP) return []; return (sid ? await CITY.query('live', [['school', '==', sid]], await CITY.token()) : await CITY.list('live', await CITY.token())).filter(d => d && d.app === 'ai' && !/^ai-/.test(d.kieu || '')).map(LIVE.fromDoc).sort((a, b) => String(b.created).localeCompare(a.created)); },
   _t: {}, push(s, what) { // gửi lên (gom nhiều lần trong 0,7 giây)
-    if (!s.cloud) return; clearTimeout(LIVE._t[what]); LIVE._t[what] = setTimeout(async () => { const o = what === 'cur' ? { cur: s.cur, upd: Date.now() } : { ans: JSON.stringify(s.ans), upd: Date.now() }; try { await CITY.patch('live/' + s.id, o, await CITY.token()); } catch (e) { toast('⚠️ Chưa đồng bộ được: ' + e.message); } }, what === 'cur' ? 150 : 700);
+    if (!s.cloud) return; clearTimeout(LIVE._t[what]); LIVE._t[what] = setTimeout(async () => { try { if (what === 'cur') await CITY.patch('live/' + s.id, { cur: s.cur, upd: Date.now() }, await CITY.token()); else await LIVE.ghiAns(s); } catch (e) { toast('⚠️ Chưa đồng bộ được: ' + e.message); } }, what === 'cur' ? 150 : 700);
+  },
+  /* NHIỀU ĐIỆN THOẠI QUÉT CÙNG MỘT BÀI: mỗi máy chỉ gửi phần mình thay đổi (so với bản máy chủ lần trước – s._base),
+     gộp vào bản mới nhất trên máy chủ; ghi có điều kiện (updateTime) nên hai máy ghi cùng lúc không đè mất dữ liệu của nhau. */
+  gop(remote, base, loc) { return loc.map((_, k) => { const r = Object.assign({}, remote[k] || {}), b = base[k] || {}, l = loc[k] || {};
+    new Set([...Object.keys(b), ...Object.keys(l)]).forEach(id => { if (l[id] !== b[id]) { if (l[id] === undefined) delete r[id]; else r[id] = l[id]; } }); return r; }); },
+  nhan(s, remoteJson) { // nhận phần các máy khác đã quét, giữ nguyên phần máy này chưa gửi
+    const snap = JSON.parse(JSON.stringify(s.ans)), out = LIVE.gop(JSON.parse(remoteJson || '[]'), JSON.parse(s._base || '[]'), snap);
+    const doi = JSON.stringify(out) !== JSON.stringify(s.ans); out.forEach((v, k) => s.ans[k] = v); s._base = remoteJson || '[]'; return doi; },
+  async ghiAns(s) {
+    const tok = await CITY.token(), url = `${CITY.base()}/live/${s.id}`;
+    for (let lan = 0; lan < 5; lan++) {
+      const raw = await CITY.req(url, {}, tok), d = CITY.doc(raw) || {}, snap = JSON.parse(JSON.stringify(s.ans));
+      const out = LIVE.gop(JSON.parse(d.ans || '[]'), JSON.parse(s._base || '[]'), snap), js = JSON.stringify(out);
+      try { await CITY.req(`${url}?updateMask.fieldPaths=ans&updateMask.fieldPaths=upd&currentDocument.updateTime=${encodeURIComponent(raw.updateTime)}`, { method: 'PATCH', body: JSON.stringify({ fields: CITY.fields({ ans: js, upd: Date.now() }) }) }, tok); }
+      catch (e) { if (e.code === 400 || e.code === 409 || /FAILED_PRECONDITION|ABORTED/.test(e.status || '')) { await new Promise(r => setTimeout(r, 150 + Math.random() * 350)); continue; } throw e; }
+      const moi = LIVE.gop(out, snap, JSON.parse(JSON.stringify(s.ans))); moi.forEach((v, k) => s.ans[k] = v); s._base = js; return; // giữ cả các lượt vừa quét trong lúc đang gửi
+    }
+    throw new Error('nhiều điện thoại đang ghi cùng lúc – lượt quét sẽ được gửi lại ở lần quét sau');
   }
 };
 /* ---------- THỐNG KÊ ---------- */
@@ -615,30 +637,60 @@ function analysisModal(s) {
 }
 /* ---------- THẺ "LỚP HỌC TƯƠNG TÁC" trong quản trị thành phố ---------- */
 async function cLive(box, ctx) {
+  if (ctx.SUP && (!CADM.sch || CADM.sch === 'ALL')) { const S = ctx.S || []; CADM.sch = ((S.find(x => /thanh thuy/.test(norm(x.name))) || S[0]) || {})._id || CADM.sch; } // quản trị tổng: bài chấm thẻ phải thuộc một trường
   const base = pubBase(), appUrl = base ? base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'index.html?app=gv' : '';
   box.innerHTML = `<div class="livehead"><div><p><b>App "Chấm thẻ" cho điện thoại giáo viên.</b> Mở link hoặc quét mã QR bằng điện thoại → <b>Cài đặt / Thêm vào Màn hình chính</b>. App đăng nhập bằng tài khoản giáo viên, quét thẻ A–B–C–D và gửi kết quả ngay lên máy chiếu (máy tính) này.</p>${appUrl ? `<input class="inp" readonly value="${esc(appUrl)}">` : '<p class="rv-no">Chưa có địa chỉ web – nhập ở thẻ 🔗 Phát đề hoặc 🛠 Kết nối.</p>'}</div>${appUrl ? `<div class="qrwrap sm">${QR.svg(appUrl, 150)}</div>` : ''}</div>
-    <div id="lvCard"></div><fieldset class="fs"><legend>Các phiên chấm của trường</legend><div class="row"><button class="btn" id="lvR">↻ Tải lại</button></div><div id="lvList"><p class="note">⏳</p></div></fieldset>`;
+    ${ctx.SUP ? `<div class="row"><b>🏫 Trường của bài chấm thẻ:</b> ${ctx.schSel('lvSch')}<small class="note">Bài tạo ở đây thuộc trường này; giáo viên trường này thấy bài trên điện thoại.</small></div>` : ''}<fieldset class="fs"><legend>📄 Đề của giáo viên (Word / PDF) để chấm bằng thẻ</legend><p class="note">Soạn đề theo <b>mẫu 3 phần</b>: Phần I nhiều lựa chọn (A, B, C, D) · Phần II đúng sai (bối cảnh + 4 ý a, b, c, d) · Phần III trả lời ngắn (đáp án tối đa 4 kí tự: chữ số, dấu phẩy, dấu trừ). Tải đề lên → phần mềm tự định dạng lại, lưu lên máy chủ của trường và chọn sẵn đề ở mục <b>Tạo phiên mới</b> bên dưới. Đề này <b>chỉ dùng để chấm thẻ</b>, không mở cho học sinh làm trên máy.</p>
+      <div class="row"><button class="btn" id="lvTpl">⬇ Tải mẫu đề Word</button><label class="btn main">⬆ Tải đề lên (Word / PDF)<input type="file" id="lvFile" accept=".docx,.pdf" hidden></label></div><div class="fb" id="lvFb"></div></fieldset><div id="lvCard"></div><fieldset class="fs"><legend>Các phiên chấm của trường</legend><div class="row"><button class="btn" id="lvR">↻ Tải lại</button></div><div id="lvList"><p class="note">⏳</p></div></fieldset>`;
   // dùng lại giao diện in thẻ + tạo phiên (cards.js)
   const R = await cardRosterFor({ school: CITY.isSuper() ? CADM.sch : CITY.school() });
+  if ($('#lvSch')) $('#lvSch').onchange = e => { CADM.sch = e.target.value; renderCityAdmin('live'); };
   $('#lvCard').innerHTML = cardAdminHTML(); cardAdminBind();
   const E = await CITY.exams(CITY.isSuper() ? (CADM.sch === 'ALL' ? null : CADM.sch) : CITY.school()).catch(() => []);
   $('#kTopic').insertAdjacentHTML('afterbegin', E.map(e => `<option value="EX_${e._id}">📚 ${esc(e.title)}</option>`).join(''));
   $('#kCur').closest('fieldset').hidden = true;
+  /* ---- tải đề Word / PDF của giáo viên ngay trong Lớp học tương tác ---- */
+  const chonDe = (e, bank) => { const id = installExam(e, bank); if (!$(`#kTopic option[value="${id}"]`)) $('#kTopic').insertAdjacentHTML('afterbegin', `<option value="${id}">📚 ${esc(e.title)}</option>`);
+    $('#kSrc').value = 'bank'; $('#kSrc').dispatchEvent(new Event('change')); $('#kTopic').value = id;
+    $('#kN').value = Math.min(40, bank.mc.length); $('#kNDS').value = Math.min(10, bank.tf.length); $('#kNTL').value = Math.min(10, bank.sa.filter(coTheSA).length); if (!$('#kTitle').value.trim()) $('#kTitle').value = e.title; };
+  $('#lvTpl').onclick = async () => download(await makeDocxTemplate(), 'Mau_de_cham_the_AI.docx');
+  $('#lvFile').onchange = async ev => {
+    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; const fb = (k, m) => feedback($('#lvFb'), k, m);
+    const sid = CITY.isSuper() ? (CADM.sch && CADM.sch !== 'ALL' ? CADM.sch : '') : CITY.school(); if (!sid) return fb('bad', '✘ Hãy chọn trường trước khi tải đề');
+    fb('', '⏳ Đang đọc và định dạng lại đề…');
+    try {
+      const res = await parseExamFile(f), ok = res.bank, nSA = ok.sa.filter(coTheSA).length, n = ok.mc.length + ok.tf.length + nSA;
+      if (!n) throw new Error('Không nhận được câu nào – hãy soạn theo mẫu (giữ các dòng PHẦN I, PHẦN II, PHẦN III; mỗi câu bắt đầu bằng "Câu 1.")');
+      let size = await shrinkBankImages(ok); if (size > 900000) size = await shrinkBankImages(ok, 640, 0.6);
+      if (size > 950000) throw new Error(`Đề quá lớn (${Math.round(size / 1024)} KB) do có nhiều hình – hãy giảm số hình hoặc dùng hình nhỏ hơn`);
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title = String(ok.title || f.name.replace(/\.(docx|pdf)$/i, '')).trim();
+      const meta = { title, school: sid, grade: '', classes: '', subject: SUBJECTS[0], date: new Date().toISOString().slice(0, 10), teacher: (CITY.PROF && CITY.PROF.name) || '', ownerUid: CITY.U.uid, minutes: SET.testMinutes, show: false, open: false, the: true,
+        en: { mode: 'none', value: 0 }, need: [ok.mc.length, ok.tf.length, nSA], nq: n, createdAt: new Date().toISOString() };
+      ok.title = title; await CITY.create('exambank', id, { school: sid, json: JSON.stringify(ok) }); await CITY.create('exams', id, Object.assign({ app: 'ai' }, meta)); CITY.clear();
+      const e = Object.assign({ _id: id }, meta); E.unshift(e); chonDe(e, ok);
+      const li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
+      fb('good', `✔ Đã tải đề <b>${esc(title)}</b>: Phần I ${ok.mc.length} câu · Phần II ${ok.tf.length} câu · Phần III ${nSA} câu${ok.sa.length > nSA ? ` (bỏ ${ok.sa.length - nSA} câu có đáp án không giơ thẻ được)` : ''}. Đề đã được chọn sẵn ở mục <b>Tạo phiên mới</b> – đặt tên bài, chọn lớp rồi bấm <b>➕ Tạo phiên mới</b>.` +
+        (res.problems.length ? `<br><span class="rv-no">✘ ${res.problems.length} câu chưa dùng được:</span><ul class="tight">${li(res.problems)}</ul>` : ''));
+    } catch (e) { fb('bad', '✘ ' + esc(CITY.loiDe(e))); }
+  };
   $('#kNew').onclick = async () => {
     try {
       const src = $('#kSrc').value, topic = $('#kTopic').value;
       if (src === 'bank' && /^EX_/.test(topic) && !BANKS[topic]) { const e = E.find(x => 'EX_' + x._id === topic); installExam(e, await CITY.examBank(e._id)); }
-      const s = newSession({ title: $('#kTitle').value.trim(), src, topic, nq: clamp(+$('#kN').value || 10, 1, 40), nds: clamp(+$('#kNDS').value || 0, 0, 10), ntl: clamp(+$('#kNTL').value || 0, 0, 10), key: $('#kKey').value, keyDS: $('#kKeyDS').value, keyTL: $('#kKeyTL').value, lop: kSLopVal() });
-      await LIVE.create(s); toast('✔ Đã tạo phiên – điện thoại giáo viên sẽ thấy phiên này'); drawList();
+      const s = newSession({ title: $('#kTitle').value.trim(), src, topic, nq: clamp(+$('#kN').value || 10, 1, 40), nds: clamp(+$('#kNDS').value || 0, 0, 10), ntl: clamp(+$('#kNTL').value || 0, 0, 10), key: $('#kKey').value, keyDS: $('#kKeyDS').value, keyTL: $('#kKeyTL').value, ...kLopArgs() });
+      const trung = (await LIVE.list().catch(() => [])).find(x => norm(x.title) === norm(s.title));
+      if (trung) throw new Error(`Tên bài "${s.title}" đã có – hãy đặt tên khác để điện thoại không quét nhầm bài`);
+      await LIVE.create(s); toast('✔ Đã tạo bài "' + s.title + '" – trên điện thoại chọn đúng tên bài này để quét'); drawList();
     } catch (e) { toast('✘ ' + e.message); }
   };
   async function drawList() {
     let L = []; try { L = await LIVE.list(); } catch (e) { $('#lvList').innerHTML = `<p class="rv-no">✘ ${esc(e.message)}</p>`; return; }
     $('#lvList').innerHTML = L.length ? L.map(s => `<div class="gvses"><div class="gvinfo"><b>${esc(s.title)}</b><small>Lớp: ${esc(lopTen(s.lop))} · ${soCau(s)} câu · đã quét ${s.ans.filter(a => Object.keys(a).length).length}/${s.key.length} lượt · ${fmtStamp(s.created)}</small></div>
-      <div class="row gvbtn"><button class="btn warm" data-q="${s.id}">📷 Quét</button>${s.qs ? `<button class="btn main sm" data-p="${s.id}">🖥 Trình chiếu</button>` : `<button class="btn main sm" data-p="${s.id}">📊 Theo dõi</button>`}<button class="btn sm" data-a="${s.id}">📈</button><button class="btn sm" data-r="${s.id}">🏁 Điểm</button><button class="btn ghost sm" data-d="${s.id}">🗑</button></div></div>`).join('') : '<p class="note">Chưa có phiên nào.</p>';
+      <div class="row gvbtn"><button class="btn warm" data-q="${s.id}">📷 Quét</button><button class="btn sm" data-m="${s.id}" title="Điện thoại quét mã này để vào thẳng bài">📱 Mã QR</button>${s.qs ? `<button class="btn main sm" data-p="${s.id}">🖥 Trình chiếu</button>` : `<button class="btn main sm" data-p="${s.id}">📊 Theo dõi</button>`}<button class="btn sm" data-a="${s.id}">📈</button><button class="btn sm" data-r="${s.id}">🏁 Điểm</button><button class="btn ghost sm" data-d="${s.id}">🗑</button></div></div>`).join('') : '<p class="note">Chưa có phiên nào.</p>';
     const get = async id => { const s = await LIVE.pull(id); await cardRosterFor(s); if (s.topic && /^EX_/.test(s.topic) && !BANKS[s.topic]) { const e = E.find(x => 'EX_' + x._id === s.topic); if (e) installExam(e, await CITY.examBank(e._id)); } return s; };
-    $$('#lvList [data-p]').forEach(b => b.onclick = async () => { const s = await get(b.dataset.p); closeModal('admin'); liveProjector(s); });
-    $$('#lvList [data-q]').forEach(b => b.onclick = async () => { const s = await get(b.dataset.q); closeModal('admin'); openScanner(s); });
+    $$('#lvList [data-p]').forEach(b => b.onclick = async () => { const s = await get(b.dataset.p); liveProjector(s, {}); }); // mở đè lên Quản trị – ✕ chỉ đóng màn chiếu
+    $$('#lvList [data-q]').forEach(b => b.onclick = async () => { const s = await get(b.dataset.q); openScanner(s, {}); });
+    $$('#lvList [data-m]').forEach(b => b.onclick = () => { const s = L.find(x => x.id === b.dataset.m); if (!appUrl) return toast('Chưa có địa chỉ web – nhập ở thẻ 🔗 Phát đề'); showQR(appUrl + '&bai=' + encodeURIComponent(s.id), '📱 Mã QR của bài: ' + esc(s.title), 'Mở camera điện thoại (hoặc app Chấm thẻ) quét mã này → đăng nhập tài khoản giáo viên (lần đầu) → điện thoại vào thẳng bài <b>' + esc(s.title) + '</b> và bắt đầu quét thẻ. <b>Nhiều điện thoại</b> có thể quét cùng một mã để chia nhau quét cả lớp – kết quả được gộp chung trên máy tính.'); });
     $$('#lvList [data-a]').forEach(b => b.onclick = async () => analysisModal(await get(b.dataset.a)));
     $$('#lvList [data-r]').forEach(b => b.onclick = async () => cardResults(await get(b.dataset.r)));
     $$('#lvList [data-d]').forEach(b => b.onclick = async () => { if (!await confirmBox('Xoá phiên?', 'Dữ liệu quét của phiên sẽ mất (kết quả đã lưu vẫn còn).', 'Xoá')) return; try { await CITY.del('live/' + b.dataset.d); drawList(); } catch (e) { toast('✘ ' + e.message); } });
@@ -647,27 +699,36 @@ async function cLive(box, ctx) {
 }
 /* ---------- MÁY CHIẾU: hiện câu hỏi + thống kê cập nhật liên tục ---------- */
 let PJ = null;
-function liveProjector(s) {
-  clearInterval(PJ && PJ.t); PJ = { s, show: false, key: false };
+function liveProjector(s, mo = {}) {
+  clearInterval(PJ && PJ.t); PJ = { s, show: false, key: false, hist: [], xem: false, doc: (() => { const b = buocPhien(s)[s.cur || 0]; return !!b && b.p === 'tf' && b.j === 0; })() };
   const total = () => sesStudents(s).length;
   const draw = () => {
-    const k = s.cur || 0, x = s.qs && s.qs[nhanBuoc(s, k).b.qi];
-    const q = x ? cauTrinhChieu(s, k, PJ.key) : `<p class="pj-q">${esc(nhanBuoc(s, k).chinh)} (đề giấy)</p>${nhanBuoc(s, k).phu ? `<p class="pj-q tfy">${esc(nhanBuoc(s, k).phu)}</p>` : ''}${nhanBuoc(s, k).b.p === 'sa' ? bangMaHTML(true) : ''}`;
-    const ov = modal('proj', `🖥 ${esc(s.title)} – Câu ${k + 1}/${s.key.length}`, `<div class="pj ${PJ.show ? 'withstats' : ''}"><div><div class="pj-so">${s.cau ? esc(nhanBuoc(s, k).chinh) : 'Câu số ' + (k + 1)}<small> · lượt ${k + 1}/${s.key.length}</small></div>${q}<p class="pj-hint">🪪 Giơ thẻ: xoay chữ cái em chọn lên <b>phía trên</b>.</p>${PJ.key ? `<div class="pj-key">✔ Đáp án đúng: <b>${s.key[k]}</b></div>` : ''}</div>${PJ.show ? `<div class="pj-st">${statsHTML(s, k, total())}</div>` : `<div class="pj-live">👥 Đã nhận <b>${Object.keys(s.ans[k] || {}).length}</b>${total() ? '/' + total() : ''} thẻ</div>`}</div>`,
-      `<button class="btn ghost" id="pjPrev" ${k ? '' : 'disabled'}>◀</button><button class="btn" id="pjSt">📊 ${PJ.show ? 'Ẩn' : 'Hiện'} thống kê</button><button class="btn" id="pjK">👁 ${PJ.key ? 'Ẩn' : 'Hiện'} đáp án</button><button class="btn" id="pjA">📈 Phân tích</button><button class="btn" id="pjR">🏁 Điểm</button><button class="btn main" id="pjNext" ${k < s.key.length - 1 ? '' : 'disabled'}>Câu tiếp ▶</button>`);
+    const k = s.cur || 0, NB = nhanBuoc(s, k), x = s.qs && s.qs[NB.b.qi], B = buocPhien(s), laTF = NB.b.p === 'tf', doc = laTF && NB.b.j === 0 && PJ.doc;
+    const tiep = k < s.key.length - 1 ? B[k + 1] : null, nhanTiep = !tiep ? 'Hết câu' : tiep.qi === NB.b.qi ? (tiep.p === 'tf' ? `📷 Quét ý ${'abcd'[tiep.j]}) ▶` : 'Lượt tiếp ▶') : 'Câu tiếp ▶';
+    const q = x ? cauTrinhChieu(s, k, PJ.key, doc) : `<p class="pj-q">${esc(nhanBuoc(s, k).chinh)} (đề giấy)</p>${nhanBuoc(s, k).phu ? `<p class="pj-q tfy">${esc(nhanBuoc(s, k).phu)}</p>` : ''}${nhanBuoc(s, k).b.p === 'sa' ? bangMaHTML(true) : ''}`;
+    const ov = modal('proj', `🖥 ${esc(s.title)} – Câu ${k + 1}/${s.key.length}`, `<div class="pj pj-khung"><div class="pj-trai"><div class="pj-ten">📌 Bài: <b>${esc(s.title)}</b></div><div class="pj-so">${s.cau ? esc(NB.chinh) : 'Câu số ' + (k + 1)}${laTF ? (doc ? ' · 📖 Đọc câu hỏi' : ' · Ý ' + 'abcd'[NB.b.j] + ')') : ''}<small> · lượt ${k + 1}/${s.key.length}</small></div>${q}<p class="pj-hint">🪪 Giơ thẻ: xoay chữ cái em chọn lên <b>phía trên</b>.</p>${PJ.key ? `<div class="pj-key">✔ Đáp án đúng: <b>${s.key[k]}</b></div>` : ''}${PJ.show ? `<div class="pj-st">${statsHTML(s, k, total())}</div>` : ''}</div><aside class="pj-hs" id="pjHs">${bangQuetHTML(s, k)}</aside></div>`,
+      `<button class="btn ghost" id="pjUndo" title="Quay lại thao tác trước">↩ Quay lại</button><button class="btn ghost" id="pjPrev" ${k ? '' : 'disabled'}>◀</button><button class="btn${laTF && NB.b.j === 3 ? ' warm' : ''}" id="pjDiem">📊 Xem điểm câu</button><button class="btn" id="pjSt">📊 ${PJ.show ? 'Ẩn' : 'Hiện'} thống kê</button><button class="btn" id="pjK">👁 ${PJ.key ? 'Ẩn' : 'Hiện'} đáp án</button><button class="btn" id="pjA">📈 Phân tích</button><button class="btn" id="pjR">🏁 Điểm</button>${doc ? '<button class="btn main" id="pjBD">📷 Bắt đầu quét ý a) ▶</button>' : `<button class="btn main" id="pjNext" ${tiep ? '' : 'disabled'}>${nhanTiep}</button>`}`);
     ov.classList.add('projector');
-    const go = d => { s.cur = clamp(k + d, 0, s.key.length - 1); PJ.key = false; LIVE.push(s, 'cur'); PJ.lastLocal = Date.now(); draw(); };
-    $('#pjPrev').onclick = () => go(-1); $('#pjNext').onclick = () => go(1);
+    const toi = (v, luu, docMoi) => { if (luu) PJ.hist.push(k); s.cur = clamp(v, 0, s.key.length - 1); PJ.key = false; PJ.doc = !!docMoi; LIVE.push(s, 'cur'); PJ.lastLocal = Date.now(); draw(); };
+    const go = d => { const b2 = B[k + d]; toi(k + d, true, d > 0 && b2 && b2.p === 'tf' && b2.j === 0); }; // sang câu đúng sai mới → trang đọc câu hỏi
+    $('#pjPrev').onclick = () => go(-1); if (doc) $('#pjBD').onclick = () => { PJ.doc = false; draw(); }; else $('#pjNext').onclick = () => go(1);
+    $('#pjUndo').onclick = () => { if (!PJ.hist.length) return toast('Chưa có thao tác nào để quay lại'); toi(PJ.hist.pop(), false); };
+    $('#pjDiem').onclick = async () => { if (s.cloud) { try { const r = await LIVE.pull(s.id); if (r) s.ans = r.ans; } catch (_) {} } PJ.xem = true; xemDiemCau(s, k, { onClose: () => { if (PJ) PJ.xem = false; } }); };
     $('#pjSt').onclick = () => { PJ.show = !PJ.show; draw(); }; $('#pjK').onclick = () => { PJ.key = !PJ.key; draw(); };
     $('#pjA').onclick = () => analysisModal(s); $('#pjR').onclick = () => cardResults(s);
-    ov.querySelector('.x').onclick = () => { clearInterval(PJ.t); PJ = null; closeModal('proj'); };
+    ov.querySelector('.x').onclick = () => { clearInterval(PJ && PJ.t); PJ = null; closeModal('proj'); if (mo.veLai) mo.veLai(); };
   };
   draw();
   if (s.cloud) PJ.t = setInterval(async () => {
     if (!PJ || !$('#proj.show')) { clearInterval(PJ && PJ.t); return; }
     try { const r = await LIVE.pull(s.id); if (!r) return; const curChanged = r.cur !== s.cur && Date.now() - (PJ.lastLocal || 0) > 3000, ansChanged = JSON.stringify(r.ans) !== JSON.stringify(s.ans);
-      if (curChanged) { s.cur = r.cur; PJ.key = false; } if (ansChanged) s.ans = r.ans; if ((curChanged || ansChanged) && !document.querySelector('#ianal.show,#cres.show')) draw(); } catch (_) {}
-  }, 1500);
+      if (PJ.xem) { s.ans = r.ans; return; } // đang xem điểm: không vẽ lại
+      if (curChanged) { s.cur = r.cur; PJ.key = false; PJ.doc = false; } if (ansChanged) s.ans = r.ans;
+      if (document.querySelector('#ianal.show,#cres.show')) return;
+      if (curChanged || (ansChanged && PJ.show)) draw(); // đổi câu: vẽ lại cả màn hình
+      else if (ansChanged && $('#pjHs')) $('#pjHs').innerHTML = bangQuetHTML(s, s.cur || 0); // chỉ đổi ô xanh/đỏ, không làm giật hình/mô phỏng
+    } catch (_) {}
+  }, 2000);
 }
 /* ---------- APP GIÁO VIÊN (PWA) – mở bằng ?app=gv ---------- */
 let BIP = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); BIP = e; const b = document.getElementById('gvInst'); if (b) b.hidden = false; });
@@ -691,14 +752,17 @@ async function teacherApp() {
   }
   if (!CITY.U || sessionStorage.getItem('HTAI_city_ok') !== CITY.U.uid) { body.innerHTML = `<p>Đăng nhập bằng tài khoản giáo viên để nhận các phiên chấm của trường.</p><button class="btn main" id="gvIn">🔐 Đăng nhập</button>`; $('#gvIn').onclick = async () => { if (await cityLogin()) teacherApp(); }; return; }
   await CITY.schools().catch(() => []);
-  body.innerHTML = `<p class="note">👤 ${esc((CITY.PROF && CITY.PROF.name) || CITY.U.email)} · ${esc(CITY.schoolName(CITY.school()))} <button class="btn ghost sm" id="gvOut">Đăng xuất</button></p><div class="row"><button class="btn" id="gvRf">↻ Làm mới</button><button class="btn main" id="gvNew">➕ Tạo phiên</button></div><div id="gvList"><p class="note">⏳</p></div>`;
+  body.innerHTML = `<p class="note">👤 ${esc((CITY.PROF && CITY.PROF.name) || CITY.U.email)} · ${CITY.isSuper() ? 'Quản trị tổng – bài của mọi trường' : esc(CITY.schoolName(CITY.school()))} <button class="btn ghost sm" id="gvOut">Đăng xuất</button></p><div class="row"><button class="btn" id="gvRf">↻ Làm mới</button><button class="btn main" id="gvNew">➕ Tạo phiên</button></div><input class="inp" id="gvTim" placeholder="🔎 Nhập tên bài giáo viên đã đặt trên máy tính…" style="margin:8px 0"><div id="gvList"><p class="note">⏳</p></div>`;
   $('#gvOut').onclick = () => { CITY.logout(); teacherApp(); };
   $('#gvRf').onclick = () => teacherApp();
   $('#gvNew').onclick = () => openCityAdmin('live');
   let L = []; try { L = await LIVE.list(); } catch (e) { $('#gvList').innerHTML = `<p class="rv-no">✘ ${esc(e.message)}</p>`; return; }
-  $('#gvList').innerHTML = L.length ? L.map(s => `<div class="gvses"><div><b>${esc(s.title)}</b><small>${soCau(s)} câu · ${s.lop === 'ALL' ? 'tất cả lớp' : /^[KM]:/.test(s.lop) ? esc(lopTen(s.lop)) : 'lớp ' + esc(s.lop)} · ${fmtStamp(s.created)}</small></div><div class="row"><button class="btn warm" data-s="${s.id}">📷 Quét</button><button class="btn sm" data-a="${s.id}">📈</button><button class="btn sm" data-r="${s.id}">🏁</button></div></div>`).join('') : '<p class="note">Chưa có phiên nào. Bấm "Tạo phiên" (hoặc tạo trên máy tính ở 🔐 Quản trị → 🪪 Lớp học tương tác).</p>';
+  $('#gvList').innerHTML = L.length ? L.map(s => `<div class="gvses" data-ten="${esc(norm(s.title))}"><div><b>📌 ${esc(s.title)}</b><small>${CITY.isSuper() ? '🏫 ' + esc(CITY.schoolName(s.school)) + ' · ' : ''}${soCau(s)} câu · ${s.lop === 'ALL' ? 'tất cả lớp' : /^[KM]:/.test(s.lop) ? esc(lopTen(s.lop)) : 'lớp ' + esc(s.lop)} · ${fmtStamp(s.created)}</small></div><div class="row"><button class="btn warm" data-s="${s.id}">📷 Quét</button><button class="btn sm" data-a="${s.id}">📈</button><button class="btn sm" data-r="${s.id}">🏁</button></div></div>`).join('') : '<p class="note">Chưa có phiên nào. Bấm "Tạo phiên" (hoặc tạo trên máy tính ở 🔐 Quản trị → 🪪 Lớp học tương tác).</p>';
+  $('#gvTim').oninput = () => { const q = norm($('#gvTim').value.trim()); $$('#gvList .gvses').forEach(d => d.hidden = !!q && !d.dataset.ten.includes(q)); };
   const get = async id => { const s = await LIVE.pull(id); await cardRosterFor(s); return s; };
-  $$('#gvList [data-s]').forEach(b => b.onclick = async () => openScanner(await get(b.dataset.s)));
+  const bai = new URLSearchParams(location.search).get('bai'); // mở từ mã QR của bài trên máy tính
+  if (bai) { history.replaceState(null, '', location.pathname + '?app=gv'); const s = await get(bai).catch(() => null); if (!s) toast('Không tìm thấy bài này trên máy chủ (có thể đã bị xoá)'); else { toast('📌 Bài: ' + s.title); openScanner(s); } }
+  $$('#gvList [data-s]').forEach(b => b.onclick = async () => { const s = await get(b.dataset.s); if (!s) return toast('Không tìm thấy bài này trên máy chủ'); if (await confirmBox('Quét bài này?', `Điện thoại sẽ quét bài <b>📌 ${esc(s.title)}</b>. Hãy chắc chắn máy tính đang trình chiếu đúng bài có tên này.`, '📷 Quét')) openScanner(s); });
   $$('#gvList [data-a]').forEach(b => b.onclick = async () => analysisModal(await get(b.dataset.a)));
   $$('#gvList [data-r]').forEach(b => b.onclick = async () => cardResults(await get(b.dataset.r)));
 }

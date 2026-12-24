@@ -322,7 +322,7 @@ function buildXlsx(sheet) {
   sheet.rows.forEach(row => { R.push(`<row r="${r}">${row.map((v, c) => cell(c, r, v, typeof v === 'number' ? (Number.isInteger(v) ? 2 : 5) : 2)).join('')}</row>`); r++; });
   const cols = (sheet.widths || []).map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('');
   const ws = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="${headRow}" topLeftCell="A${headRow + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols ? '<cols>' + cols + '</cols>' : ''}<sheetData>${R.join('')}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="4"><font><sz val="12"/><name val="Times New Roman"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Times New Roman"/></font><font><b/><sz val="15"/><color rgb="FF6A1070"/><name val="Times New Roman"/></font><font><i/><sz val="11"/><name val="Times New Roman"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF6A1070"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="4"><font><sz val="12"/><name val="Times New Roman"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Times New Roman"/></font><font><b/><sz val="15"/><color rgb="FF880E4F"/><name val="Times New Roman"/></font><font><i/><sz val="11"/><name val="Times New Roman"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF880E4F"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const name = xesc((sheet.name || 'Sheet1').slice(0, 31));
   return zipStore([
     { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
@@ -393,16 +393,57 @@ function parseCSV(text) {
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /* ================== Khung giao diện chung ================== */
+/* ===== NÚT QUAY LẠI (◀ của trình duyệt / điện thoại): mỗi màn hình mở ra ghi một bước vào lịch sử,
+   bấm quay lại chỉ đóng màn hình trên cùng và trở về màn hình ngay trước đó – không thoát khỏi phần mềm ===== */
+const NAV = { st: [], skip: 0, on: !!(window.history && history.pushState), khong: new Set(['exam', 'toast']) };
+function navPush(id, close) {
+  if (!NAV.on || NAV.khong.has(id) || NAV.st.some(x => x.id === id)) return;
+  NAV.st.push({ id, close, da: false }); navGhi();
+}
+/* chỉ ghi lịch sử khi không còn lệnh history.back() nào đang chờ – tránh lùi quá ra khỏi phần mềm */
+function navGhi() { if (NAV.skip > 0) return; NAV.st.forEach((x, i) => { if (x.da) return; x.da = true; try { history.pushState({ nav: x.id, n: i + 1 }, ''); } catch (_) {} }); }
+function navDrop(id) { // màn hình được đóng bằng nút trong phần mềm: bỏ bước lịch sử tương ứng
+  const i = NAV.st.findIndex(x => x.id === id); if (i < 0) return;
+  const [x] = NAV.st.splice(i, 1); if (!x.da) return; NAV.skip++; try { history.back(); } catch (_) { NAV.skip--; }
+  clearTimeout(NAV.t); NAV.t = setTimeout(() => { if (NAV.skip > 0) { NAV.skip = 0; navGhi(); } }, 900); // trình duyệt có thể gộp hai lần lùi làm một
+}
+window.addEventListener('popstate', () => {
+  if (NAV.skip > 0) { NAV.skip--; navGhi(); return; }
+  const t = NAV.st.pop(); if (!t) return;
+  try { t.close(); } catch (_) {}
+});
+/* ===== KHUNG CỬA SỔ CHUNG: mọi cửa sổ có ◀ Quay lại (góc trái) và – Thu nhỏ · □ Phóng to · ✕ Đóng (góc phải).
+   ✕ chỉ đóng ĐÚNG cửa sổ đó – cửa sổ bên dưới (ví dụ 🔐 Quản trị) vẫn mở nguyên. ===== */
+const WIN_CTL = '<button class="wbtn wmin" title="Thu nhỏ" aria-label="Thu nhỏ">–</button><button class="wbtn wmax" title="Phóng to / thu về khung 16:9" aria-label="Phóng to">☐</button>';
+function winMini(ov, on) { // thu nhỏ thành thanh nhỏ ở đáy màn hình; bấm vào thanh để mở lại
+  ov.classList.toggle('wmini', on);
+  const L = [...document.querySelectorAll('.wmini')]; L.forEach((o, i) => o.style.setProperty('--wi', i));
+  if (!document.querySelector('.ov.show:not(.wmini)')) document.body.style.overflow = ''; else document.body.style.overflow = 'hidden';
+}
+function winBind(ov, close) { // gắn 3 nút cho một cửa sổ (modal hoặc màn hình toàn phần tự vẽ)
+  const mn = ov.querySelector('.wmin'), mx = ov.querySelector('.wmax'), bk = ov.querySelector('.wback');
+  if (mn) mn.onclick = e => { e.stopPropagation(); winMini(ov, !ov.classList.contains('wmini')); };
+  if (mx) mx.onclick = e => { e.stopPropagation(); if (ov.classList.contains('wmini')) return winMini(ov, false); ov.classList.toggle('wmaxi'); mx.textContent = ov.classList.contains('wmaxi') ? '❐' : '☐'; };
+  if (bk) bk.onclick = e => { e.stopPropagation(); if (ov.classList.contains('wmini')) return winMini(ov, false); if (typeof ov._back === 'function' && ov._back() !== false) return; close(); };
+  const head = ov.querySelector('.ph, .wtop'); if (head) head.addEventListener('click', e => { if (ov.classList.contains('wmini') && !e.target.closest('button')) winMini(ov, false); });
+}
 function modal(id, title, bodyHTML, footHTML, narrow) {
   let ov = document.getElementById(id);
+  const daMo = !!(ov && ov.classList.contains('show'));
   if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; ov.id = id; }
   document.body.appendChild(ov); // luôn đưa hộp mới mở lên trên cùng
-  ov.innerHTML = `<div class="panel ${narrow ? 'narrow' : ''}" role="dialog" aria-modal="true"><div class="ph"><h2>${title}</h2><button class="x" aria-label="Đóng">✕</button></div><div class="pb">${bodyHTML}</div>${footHTML ? `<div class="pf">${footHTML}</div>` : ''}</div>`;
+  if (!daMo) { ov.classList.remove('wmini', 'wmaxi'); ov._back = null; }
+  ov.classList.toggle('ovnarrow', !!narrow);
+  if (!daMo) ov.classList.toggle('tren', !!document.getElementById('scanner')); // mở từ màn hình quét thẻ → nằm trên màn hình quét
+  ov.innerHTML = `<div class="panel ${narrow ? 'narrow' : 'win169'}" role="dialog" aria-modal="true"><div class="ph"><button class="wbtn wback" title="Quay lại màn hình trước" aria-label="Quay lại">◀</button><h2>${title}</h2>${WIN_CTL}<button class="x" title="Đóng cửa sổ này" aria-label="Đóng">✕</button></div><div class="pb">${bodyHTML}</div>${footHTML ? `<div class="pf">${footHTML}</div>` : ''}</div>`;
   ov.querySelector('.x').onclick = () => closeModal(id);
-  ov.classList.add('show'); document.body.style.overflow = 'hidden';
+  winBind(ov, () => { const x = ov.querySelector('.ph .x'); if (x) x.click(); else closeModal(id); });
+  if (ov.classList.contains('wmaxi')) ov.querySelector('.wmax').textContent = '❐';
+  ov.classList.add('show'); if (!ov.classList.contains('wmini')) document.body.style.overflow = 'hidden';
+  if (!daMo) navPush(id, () => { const o = document.getElementById(id); if (!o || !o.classList.contains('show')) return; const x = o.querySelector('.ph .x'); if (x) x.click(); else closeModal(id); });
   return ov;
 }
-function closeModal(id) { const o = document.getElementById(id); if (o) o.classList.remove('show'); if (!document.querySelector('.ov.show')) document.body.style.overflow = ''; }
+function closeModal(id) { const o = document.getElementById(id); if (o) { o.classList.remove('show', 'wmini'); winMini(o, false); } if (!document.querySelector('.ov.show')) document.body.style.overflow = ''; navDrop(id); }
 function askPassword(title, note) {
   return new Promise(res => {
     const ov = modal('pwBox', title, `<p>${note}</p><input type="password" class="inp" id="pwIn" autocomplete="off" placeholder="Nhập mật khẩu"><div class="fb" id="pwFb"></div>`,
@@ -447,8 +488,8 @@ let LANG = 'vi';
 const tr = o => (o && typeof o === 'object' && 'vi' in o) ? (o[LANG] || o.vi) : o;
 const UI = {
   title: L('HỌC TỐT AI THCS', 'LEARN AI WELL – LOWER SECONDARY', 'BIEN APPRENDRE L\'IA – COLLÈGE'),
-  subtitle: L('Trí tuệ nhân tạo lớp 6 – 7 – 8 – 9 · Khám phá – Ôn tập – Kiểm tra – Rung chuông vàng – Song ngữ', 'Artificial Intelligence grades 6 – 9 · Explore – Review – Tests – Golden Bell – Bilingual', 'Intelligence artificielle 6e – 3e · Découvrir – Réviser – Contrôles – Cloche d\'or – Bilingue'),
-  home: L('Trang chủ', 'Home', 'Accueil'), practice: L('Ôn tập', 'Review', 'Révision'), test: L('Kiểm tra', 'Test', 'Contrôle'),
+  subtitle: L('Trí tuệ nhân tạo lớp 6 – 7 – 8 – 9 · Khám phá – Luyện tập – Kiểm tra – Rung chuông vàng – Song ngữ', 'Artificial Intelligence grades 6 – 9 · Explore – Review – Tests – Golden Bell – Bilingual', 'Intelligence artificielle 6e – 3e · Découvrir – Réviser – Contrôles – Cloche d\'or – Bilingue'),
+  home: L('Trang chủ', 'Home', 'Accueil'), practice: L('Luyện tập', 'Practice', 'Révision'), test: L('Kiểm tra', 'Test', 'Contrôle'),
   help: L('Hướng dẫn', 'Guide', 'Aide'), admin: L('Quản trị', 'Admin', 'Admin'), visits: L('lượt truy cập', 'visits', 'visites'),
   labNote: L('Chọn một bài: 📘 Kiến thức bài học để ôn lí thuyết, 📝 Luyện tập để tự học có lời giải, 🧪 Kiểm tra để làm bài tính điểm. Giáo viên dùng mục 🪪 Thẻ tương tác để tổ chức cả lớp, cả hội trường trả lời bằng thẻ.', 'Choose a lesson: 📘 Knowledge, 📝 Practice, 🧪 Test. Teachers use 🪪 Interactive cards for whole-class or whole-hall answering.', 'Choisis une leçon : 📘 Savoirs, 📝 Entraînement, 🧪 Contrôle.'),
   openLab: L('Kiến thức bài học', 'Lesson knowledge', 'Savoirs de la leçon'), chapter: L('Kiểm tra tổng hợp Chương I', 'Chapter I review test', 'Contrôle de synthèse du chapitre I'),
@@ -472,9 +513,9 @@ const UI = {
     `<b>Activer Ne pas déranger :</b> <i>Android</i> : glisser vers le bas → « Ne pas déranger ». <i>iPhone/iPad</i> : Centre de contrôle → « Concentration » → « Ne pas déranger ». <i>Windows</i> : icône cloche en bas à droite → « Ne pas déranger ». Fermer Zalo/Messenger sur l'ordinateur.`),
   dndCheck: L('Em đã bật chế độ Không làm phiền, đóng các ứng dụng khác và đồng ý với quy chế.', 'I have turned on Do Not Disturb, closed other apps and accept the rules.', 'J\'ai activé Ne pas déranger, fermé les autres applis et j\'accepte le règlement.'),
   mustAgree: L('Em cần đánh dấu xác nhận trước khi bắt đầu.', 'Please tick the confirmation first.', 'Coche d\'abord la confirmation.'),
-  part1: L('PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (3,0 điểm)', 'PART I. Multiple-choice questions (3.0 points)', 'PARTIE I. Questions à choix multiples (3,0 points)'),
-  part2: L('PHẦN II. Câu trắc nghiệm đúng sai (2,5 điểm)', 'PART II. True/false questions (2.5 points)', 'PARTIE II. Questions vrai/faux (2,5 points)'),
-  part3: L('PHẦN III. Câu trắc nghiệm trả lời ngắn (1,5 điểm)', 'PART III. Short-answer questions (1.5 points)', 'PARTIE III. Questions à réponse courte (1,5 point)'),
+  part1: L('PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn', 'PART I. Multiple-choice questions', 'PARTIE I. Questions à choix multiples'),
+  part2: L('PHẦN II. Câu trắc nghiệm đúng sai', 'PART II. True/false questions', 'PARTIE II. Questions vrai/faux'),
+  part3: L('PHẦN III. Câu trắc nghiệm trả lời ngắn', 'PART III. Short-answer questions', 'PARTIE III. Questions à réponse courte'),
   p1note: L('Chọn một phương án đúng.', 'Choose one correct option.', 'Choisis une seule bonne réponse.'),
   p2note: L('Với mỗi ý a), b), c), d) chọn Đúng hoặc Sai.', 'For each statement a), b), c), d) choose True or False.', 'Pour chaque affirmation a), b), c), d) choisis Vrai ou Faux.'),
   p3note: L('Đáp án tối đa 4 kí tự (chữ số, dấu phẩy, dấu trừ).', 'Answer with at most 4 characters (digits, decimal sign, minus).', 'Réponse de 4 caractères au plus (chiffres, virgule, signe moins).'),
@@ -549,8 +590,15 @@ const dec = v => String(v).replace('.', TEX_DEC);
 /* Nhãn số (1), (2)… và 4 ô biểu tượng – dùng chung cho các chương */
 const numLbl = (x, y, n, c = '#880e4f') => `<text x="${x}" y="${y}" font-size="20" font-weight="800" text-anchor="middle" fill="${c}">(${n})</text>`;
 /* 4 ô biểu tượng đánh số (1)–(4) */
+/* Hình vẽ riêng thay cho biểu tượng dễ gây hiểu nhầm (dùng trong icons4: e: ['VK', 'ONG', …])
+   VK = vi khuẩn hình que (có thành tế bào, vùng nhân, roi) – không dùng 🦠 vì biểu tượng này thường chỉ virus
+   ONG = ống nhòm (hai ống song song) – không dùng 🔭 (kính thiên văn) */
+const ICON_VE = {
+  VK: `<path d="M-34 -14 h50 a14 14 0 0 1 0 28 h-50 a14 14 0 0 1 0 -28z" fill="#ce93d8" stroke="#6a1b9a" stroke-width="4"/><path d="M-28 -6 h40 a6 6 0 0 1 0 12 h-40 a6 6 0 0 1 0 -12z" fill="#f3e5f5"/><path d="M-12 0 q6 -6 12 0 t12 0" stroke="#4a148c" stroke-width="3" fill="none" stroke-dasharray="3 2"/><path d="M30 0 q10 -12 20 0 t14 4" stroke="#6a1b9a" stroke-width="3" fill="none"/><text y="44" font-size="14" text-anchor="middle" fill="#4a148c">vi khuẩn</text>`,
+  ONG: `<rect x="-36" y="-26" width="26" height="46" rx="8" fill="#455a64"/><rect x="10" y="-26" width="26" height="46" rx="8" fill="#455a64"/><rect x="-12" y="-14" width="24" height="16" rx="4" fill="#607d8b"/><circle cx="-23" cy="22" r="13" fill="#90caf9" stroke="#263238" stroke-width="4"/><circle cx="23" cy="22" r="13" fill="#90caf9" stroke="#263238" stroke-width="4"/>`
+};
 IMGK.icons4 = ({ e = ['🌳', '🚲', '🐟', '🏠'] }) => {
   let s = svgOpen(560, 170) + `<rect width="560" height="170" fill="#fbf6ea"/>`;
-  e.forEach((t, i) => { const x = 20 + i * 135; s += `<rect x="${x}" y="12" width="120" height="110" rx="14" fill="#fff" stroke="#c9b6d9" stroke-width="2"/><text x="${x + 60}" y="92" font-size="62" text-anchor="middle">${t}</text>` + numLbl(x + 60, 155, i + 1); });
+  e.forEach((t, i) => { const x = 20 + i * 135; s += `<rect x="${x}" y="12" width="120" height="110" rx="14" fill="#fff" stroke="#c9b6d9" stroke-width="2"/>` + (ICON_VE[t] ? `<g transform="translate(${x + 60} 64)">${ICON_VE[t]}</g>` : `<text x="${x + 60}" y="92" font-size="62" text-anchor="middle">${t}</text>`) + numLbl(x + 60, 155, i + 1); });
   return s + '</svg>';
 };
