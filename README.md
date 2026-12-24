@@ -21,7 +21,7 @@ Lượt truy cập bắt đầu từ 12.243.
 
 ## Nội dung
 
-- 48 bài (4 khối × 12 bài), theo bộ sách *Giáo dục Trí tuệ nhân tạo (Nội dung cốt lõi)* lớp 6, 7, 8, 9.
+- 48 bài (4 khối × 12 bài), theo bộ sách *Giáo dục Trí tuệ nhân tạo (Nội dung cốt lõi)* lớp 6, 7, 8, 9 (NXB Đại học Huế, 2026).
 - 528 câu soạn trực tiếp theo sách (336 nhiều lựa chọn, 96 đúng sai, 96 trả lời ngắn). `boSungBai` trong `js/khoi.js` tạo thêm câu từ sơ đồ tư duy, bài ghép cột, phân loại, sắp xếp của chính bài đó để mỗi bài đủ 23 câu (12 – 5 – 6). Tổng 1104 câu, cùng 240 bài luyện tập dạng khác.
 - Rung chuông vàng chỉ dùng câu soạn trực tiếp, xếp Biết → Hiểu → Vận dụng.
 - Quản trị kiểm duyệt đề bằng nút **🔒 Kết xuất đề** ở cuối trang Luyện tập, Kiểm tra (cần mật khẩu quản trị).

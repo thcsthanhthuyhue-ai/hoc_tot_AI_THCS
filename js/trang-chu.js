@@ -22,7 +22,7 @@ function den(v, o) { HV = Object.assign({}, HV, { v }, o || {}); renderHome(); }
 function trangChu() {
   const O = (ic, t, d, go, cls) => `<button class="o8 ${cls}" ${/^the:/.test(go) ? `data-the="${go.slice(4)}"` : `data-go="${go}"`}><span class="o8i">${ic}</span><b>${t}</b><small>${d}</small></button>`;
   const nhom = (id, ic, ten, mo, o) => `<section class="nhom ${id}"><h3><span>${ic}</span> ${ten}<small>${mo}</small></h3><div class="o8grid">${o.join('')}</div></section>`;
-  return `<section class="hero8"><div class="h8t"><h2>🌸 Học tốt AI THCS</h2><p>Trí tuệ nhân tạo lớp 6 – 7 – 8 – 9 · ${soBai()} bài theo sách giáo khoa · luyện tập, kiểm tra thang điểm 10 · thẻ tương tác, nhiều điện thoại quét cùng lúc</p>
+  return `<section class="hero8"><div class="h8t"><h2>🌸 Học tốt AI THCS</h2><p>Trí tuệ nhân tạo lớp 6 – 7 – 8 – 9 · ${soBai()} bài theo sách Giáo dục Trí tuệ nhân tạo (NXB Đại học Huế) · luyện tập, kiểm tra thang điểm 10 · thẻ tương tác, nhiều điện thoại quét cùng lúc</p>
       <button class="luot" data-go="vis">👁 Lượt truy cập: <b id="homeVis">${visTotal().toLocaleString('vi-VN')}</b></button></div>
     ${nhom('hs', '🎒', 'HỌC SINH', 'Học và tự kiểm tra, không cần tài khoản', [
       O('🧭', 'Khám phá AI', 'Sơ đồ tư duy và ghi nhớ của 12 bài mỗi khối', 'kp', 'c1'), O('📝', 'Luyện tập', '8 dạng câu hỏi, có lời giải ngay', 'on', 'c2'),

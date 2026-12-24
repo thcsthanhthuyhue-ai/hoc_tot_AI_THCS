@@ -3,7 +3,7 @@ BAI_K[9].push(
 BAI({ so: 1, trang: 5, ic: '🌐', ten: 'Thách thức xã hội trong kỉ nguyên AI', en: 'Social challenges in the AI era',
   tt: ['Thách thức xã hội trong kỉ nguyên AI', [
     ['Lộ thông tin cá nhân', 'Khuôn mặt, giọng nói là sinh trắc học', 'Bị lộ thì không thay đổi được'],
-    ['Tội phạm số', 'Lừa đảo, giả mạo công nghệ', 'Phát tán tin giả'],
+    ['Tội phạm số', 'Dùng ảnh, giọng nói tạo video giả mạo', 'Lừa đảo, phát tán tin giả'],
     ['Xói mòn lòng tin', 'Khó phân biệt thật – giả', 'Gây hoang mang cộng đồng'],
     ['Nguyên tắc cốt lõi', 'Đổi mới gắn trách nhiệm đạo đức', 'Con người là trung tâm'],
     ['Quyền của người dùng', 'Biết dữ liệu dùng để làm gì', 'Từ chối chia sẻ', 'Yêu cầu bảo vệ dữ liệu']]],
@@ -18,7 +18,7 @@ BAI({ so: 1, trang: 5, ic: '🌐', ten: 'Thách thức xã hội trong kỉ nguy
     MC('V', 'Có ý kiến: “Để công nghệ phát triển, phải chấp nhận cho công ty AI thu thập dữ liệu tự do”. Phản biện tốt nhất là', ['công nghệ vẫn phát triển được khi có sự đồng thuận và bảo mật', 'nên cấm hoàn toàn mọi nghiên cứu, phát triển công nghệ AI', 'dữ liệu của học sinh không quan trọng nên không cần bảo vệ', 'chỉ cần công ty hứa miệng sẽ không làm lộ dữ liệu là đủ'], 'Phát triển đi kèm trách nhiệm và pháp luật.'),
     MC('V', 'Ứng dụng khám bệnh AI yêu cầu tải lên hồ sơ sức khoẻ. Quyền chính đáng của em là', ['biết dữ liệu dùng vào việc gì và được từ chối chia sẻ', 'xem hồ sơ sức khoẻ của tất cả người dùng khác', 'yêu cầu ứng dụng chẩn đoán đúng tuyệt đối', 'được nhận tiền khi đồng ý chia sẻ hồ sơ của bạn'], 'Quyền của người dùng nêu trong bài.')],
   tf: [TF('Ứng dụng AI của công ty X chẩn đoán sớm bệnh nan y nhưng tự thu thập bệnh án chưa được mã hoá nhiều lớp.', [['Ứng dụng có thể giúp người dân vùng sâu, vùng xa.', true, 'B', 'Lợi ích.'], ['Bệnh án có nguy cơ bị tin tặc đánh cắp.', true, 'B', 'Chưa mã hoá nhiều lớp.'], ['Vì có ích nên công ty không cần xin phép người bệnh.', false, 'H', 'Vi phạm quyền riêng tư.'], ['Cần cân bằng tốc độ đổi mới với sự an toàn của người dùng.', true, 'H', 'Kết luận của bài.']]),
-    TF('Về thách thức xã hội trong kỉ nguyên AI:', [['Dữ liệu khuôn mặt bị lộ có thể đổi mới như mật khẩu.', false, 'B', 'Không thể thay đổi.'], ['AI có thể tiếp tay cho lừa đảo bằng giả mạo.', true, 'B', 'Tội phạm số.'], ['Con người luôn là trung tâm của phát triển AI.', true, 'B', 'Nguyên tắc.'], ['Tin giả do AI tạo chỉ gây hại cho người lớn.', false, 'H', 'Gây hoang mang cả cộng đồng.']])],
+    TF('Về thách thức xã hội trong kỉ nguyên AI:', [['Dữ liệu khuôn mặt bị lộ có thể đổi mới như mật khẩu.', false, 'B', 'Không thể thay đổi.'], ['Chỉ từ một bức ảnh hay đoạn ghi âm, kẻ xấu có thể tạo video giả mạo để lừa đảo.', true, 'B', 'AI khuếch đại rủi ro trên không gian mạng.'], ['Con người luôn là trung tâm của phát triển AI.', true, 'B', 'Nguyên tắc.'], ['Tin giả do AI tạo chỉ gây hại cho người lớn.', false, 'H', 'Gây hoang mang cả cộng đồng.']])],
   sa: [SA('B', 'num', '3', ['Phần Ghi nhớ nêu mấy thách thức xã hội trong kỉ nguyên AI?', 'How many social challenges are listed in the summary?'], ['Lộ thông tin – tội phạm số – xói mòn lòng tin.', '3 challenges.']),
     SA('B', 'num', '6', 'Trong tình huống của bài, công ty X muốn hoàn thành mô hình AI trong mấy tháng?', '6 tháng – chạy đua tốc độ mà bỏ qua an toàn dữ liệu.')],
   mt: MT('Ghép thách thức với biểu hiện', [['Lộ thông tin cá nhân', 'Dữ liệu khuôn mặt bị rao bán'], ['Tội phạm số', 'Giả giọng người thân để lừa tiền'], ['Xói mòn lòng tin', 'Không dám tin cả tin thật'], ['Thiếu minh bạch', 'Không cho biết dữ liệu dùng để làm gì']]),
