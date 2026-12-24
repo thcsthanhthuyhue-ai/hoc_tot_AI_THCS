@@ -298,10 +298,13 @@ async function countVisit() {
     if (s) { store.set('HTAI_THCS_visits_pending', con); store.set(SRV, { total: s.total, today: s.today, day }); VISITS = s; updVisits(); }
   } catch (_) { store.set('HTAI_THCS_visits_pending', Math.min(cho, +store.get('HTAI_THCS_visits_pending', cho) || cho)); }
 }
-const visTotal = () => VISITS ? VISITS.total : 0;
-function updVisits() { const b = $('#hdVisits'); if (b) b.innerHTML = `👁 <b>${visTotal().toLocaleString('vi-VN')}</b> <span class="hide-sm">${ui('visits')}</span>`; }
+/* Lượt truy cập LŨY KẾ = lượt của bản phần mềm trước (số liệu do nhóm tác giả cung cấp, không phải bộ đếm này đo)
+   + lượt bộ đếm của bản này ghi nhận. Hộp 👁 luôn hiển thị riêng từng phần. */
+const LUOT_BAN_TRUOC = 12243;
+const visTotal = () => LUOT_BAN_TRUOC + (VISITS ? VISITS.total : 0);
+function updVisits() { const b = $('#hdVisits'); if (b) b.innerHTML = `👁 <b>${visTotal().toLocaleString('vi-VN')}</b> <span class="hide-sm">${ui('visits')}</span> ${ui('luyKe')}`; }
 function showVisits() {
-  modal('visBox', '👁 ' + ui('visitsTitle'), `<div class="scorebox"><div>${ui('allTime')}<b>${visTotal().toLocaleString('vi-VN')}</b></div><div>${ui('today')}<b>${VISITS ? VISITS.today.toLocaleString('vi-VN') : '…'}</b></div></div>${VISITS && !VISITS.server ? `<p class="note">${ui('localCount')}</p>` : ''}`, `<button class="btn main" onclick="closeModal('visBox')">${ui('close')}</button>`, true);
+  modal('visBox', '👁 ' + ui('visitsTitle'), `<div class="scorebox"><div>${ui('allTime')}<b>${visTotal().toLocaleString('vi-VN')}</b></div><div>${ui('today')}<b>${VISITS ? VISITS.today.toLocaleString('vi-VN') : '…'}</b></div></div><p class="note">${ui('banTruoc')}: <b>${LUOT_BAN_TRUOC.toLocaleString('vi-VN')}</b><br>${ui('banNay')}: <b>${VISITS ? VISITS.total.toLocaleString('vi-VN') : '…'}</b></p>${VISITS && !VISITS.server ? `<p class="note">${ui('localCount')}</p>` : ''}`, `<button class="btn main" onclick="closeModal('visBox')">${ui('close')}</button>`, true);
 }
 
 /* ================== DANH SÁCH HỌC SINH (máy này + máy chủ) ================== */
@@ -1140,7 +1143,7 @@ function renderAdmin(tab) {
   $('#sTest').onclick = async () => {
     if (JSON.stringify(readBK()) !== JSON.stringify(BK()) && !await requireSuper('Đổi cấu hình máy chủ để kiểm tra kết nối.')) return;
     store.set(LS_BK, readBK()); store.set('HTAI_THCS_sheetKey', $('#gKey').value); sessionStorage.removeItem('HTAI_fb_anon');
-    try { const v = await NET.hit(false); if (!v) return feedback($('#sFb'), 'info', 'Đang ở chế độ "Chỉ máy này".'); feedback($('#sFb'), 'good', `✔ Kết nối thành công. Máy chủ ghi nhận ${(v.total).toLocaleString('vi-VN')} lượt truy cập.`); }
+    try { const v = await NET.hit(false); if (!v) return feedback($('#sFb'), 'info', 'Đang ở chế độ "Chỉ máy này".'); feedback($('#sFb'), 'good', `✔ Kết nối thành công. Máy chủ ghi nhận ${(v.total).toLocaleString('vi-VN')} lượt truy cập của bản này (chưa gồm ${LUOT_BAN_TRUOC.toLocaleString('vi-VN')} lượt bản trước).`); }
     catch (e) { feedback($('#sFb'), 'bad', '✘ Không kết nối được: ' + esc(e.message)); }
   };
   $('#gCode').onclick = () => download(new Blob([APPS_SCRIPT], { type: 'text/plain;charset=utf-8' }), 'MayChu_HocTotAI_AppsScript.gs.txt');
