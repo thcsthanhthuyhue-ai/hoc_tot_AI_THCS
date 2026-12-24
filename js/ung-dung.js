@@ -298,7 +298,7 @@ async function countVisit() {
     if (s) { store.set('HTAI_THCS_visits_pending', con); store.set(SRV, { total: s.total, today: s.today, day }); VISITS = s; updVisits(); }
   } catch (_) { store.set('HTAI_THCS_visits_pending', Math.min(cho, +store.get('HTAI_THCS_visits_pending', cho) || cho)); }
 }
-/* Lượt truy cập LŨY KẾ = lượt của bản phần mềm trước (số liệu do nhóm tác giả cung cấp, không phải bộ đếm này đo)
+/* Lượt truy cập LŨY KẾ = lượt của bản phần mềm trước (nhóm tác giả ước tính từ lượt truy cập trang web trường cũ, không phải bộ đếm này đo)
    + lượt bộ đếm của bản này ghi nhận. Hộp 👁 luôn hiển thị riêng từng phần. */
 const LUOT_BAN_TRUOC = 12243;
 const visTotal = () => LUOT_BAN_TRUOC + (VISITS ? VISITS.total : 0);
@@ -1143,7 +1143,7 @@ function renderAdmin(tab) {
   $('#sTest').onclick = async () => {
     if (JSON.stringify(readBK()) !== JSON.stringify(BK()) && !await requireSuper('Đổi cấu hình máy chủ để kiểm tra kết nối.')) return;
     store.set(LS_BK, readBK()); store.set('HTAI_THCS_sheetKey', $('#gKey').value); sessionStorage.removeItem('HTAI_fb_anon');
-    try { const v = await NET.hit(false); if (!v) return feedback($('#sFb'), 'info', 'Đang ở chế độ "Chỉ máy này".'); feedback($('#sFb'), 'good', `✔ Kết nối thành công. Máy chủ ghi nhận ${(v.total).toLocaleString('vi-VN')} lượt truy cập của bản này (chưa gồm ${LUOT_BAN_TRUOC.toLocaleString('vi-VN')} lượt bản trước).`); }
+    try { const v = await NET.hit(false); if (!v) return feedback($('#sFb'), 'info', 'Đang ở chế độ "Chỉ máy này".'); feedback($('#sFb'), 'good', `✔ Kết nối thành công. Máy chủ ghi nhận ${(v.total).toLocaleString('vi-VN')} lượt truy cập của bản này (chưa gồm ${LUOT_BAN_TRUOC.toLocaleString('vi-VN')} lượt ước tính của bản trước).`); }
     catch (e) { feedback($('#sFb'), 'bad', '✘ Không kết nối được: ' + esc(e.message)); }
   };
   $('#gCode').onclick = () => download(new Blob([APPS_SCRIPT], { type: 'text/plain;charset=utf-8' }), 'MayChu_HocTotAI_AppsScript.gs.txt');
