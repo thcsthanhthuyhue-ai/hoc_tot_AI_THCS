@@ -85,6 +85,7 @@ const HD_PHIEU = `<h3>🖥 Việc 1. Chuẩn bị trên máy tính</h3>
 <ol class="buoc"><li>Trên máy tính, ở mục ⑤ bấm <b>📱 Mở bài này trên điện thoại</b>. Lấy điện thoại quét mã QR, đăng nhập tài khoản giáo viên, <b>cho phép dùng camera</b>. Bài, đáp án, điểm và danh sách lớp sang theo; danh sách quá dài thì tải lên ở điện thoại. <b>Mã QR có chứa đáp án, không cho học sinh xem.</b></li>
 <li>Đặt phiếu phẳng, đủ sáng, đưa máy lên sao cho thấy <b>hết các ô vuông đen</b>. Máy tự nhận, không cần bấm chụp; nghe tiếng báo thì đổi phiếu khác.</li>
 <li><b>Chì bị bóng, lóa</b>: tắt 🔦 đèn, tránh đèn rọi thẳng từ trên, <b>nghiêng nhẹ</b> điện thoại qua lại. Máy gộp nhiều khung hình nên chỗ lóa ở góc này sẽ thấy ở góc khác. Nên dùng bút chì 2B.</li>
+<li><b>Âm thanh</b>: “ping pong” là đã ghi xong; “ping pong” thêm một tiếng nhỏ là đã ghi, có lưu ý; hai tiếng trầm là có lỗi phải xử lí; ba tiếng “tút” gấp là trùng số báo danh, phải chọn.</li>
 <li>Màu <b>xanh</b>: ổn. Màu <b>vàng</b>: có lưu ý. Màu <b>đỏ</b>: phải xử lí, bấm <b>👁 Xem, sửa</b> để xem ảnh phiếu và sửa.</li>
 <li>Có máy scan: scan thành ảnh hoặc PDF nhiều trang rồi bấm <b>🖼 Chọn ảnh hoặc PDF</b>.</li>
 </ol><h3>⚠️ Các cảnh báo</h3>
