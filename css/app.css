@@ -551,3 +551,14 @@ table.bangma.to th,table.bangma.to td{font-size:30px;padding:8px 22px}
 #qrBox .qrwrap svg{width:min(80vw,440px);height:auto}
 #thePhieu .help,#ptBox .help{max-width:none}.howto .kt td{white-space:normal}
 .howto table.kt{border-collapse:collapse;width:100%}.howto table.kt th,.howto table.kt td{border:1px solid #cbb6d6;padding:6px 8px;text-align:left;vertical-align:top}
+/* Xem, sửa phiếu tô: chỗ sửa số báo danh, mã đề luôn nằm trước; điện thoại xếp một cột, không tràn ngang */
+.pt-xem > div { min-width: 0; }
+.pt-so { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.pt-so p { margin: 0; line-height: 1.7; }
+.pt-so b { font-size: 1.15em; letter-spacing: .5px; }
+@media (max-width: 760px) {
+  .pt-xem { display: flex; flex-direction: column; gap: 12px; }
+  .pt-xem > .pt-anh { order: 2; max-height: none; width: 100%; box-sizing: border-box; overflow: auto; }
+  .pt-xem .pt-so canvas { max-width: 150px !important; }
+  #ptX .pb { overflow-x: hidden; }
+}
