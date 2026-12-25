@@ -127,12 +127,33 @@ const PHIEU = (() => {
   }
 
   /* ---------- TÌM Ô VUÔNG ĐEN ---------- */
-  function oVuong(g, W, H) {
+  /* làm mịn ảnh (trung bình ô vuông cạnh 2r+1): ô định vị trên tờ photo in nhạt là các chấm xám li ti, làm mịn thì liền lại thành ô đặc */
+  function min(g, W, H, r) {
+    const t = new Float32Array(W * H), o = new Uint8Array(W * H), n = 2 * r + 1;
+    for (let y = 0; y < H; y++) { let s = 0; const k = y * W; for (let x = -r; x <= r; x++) s += g[k + Math.max(0, Math.min(W - 1, x))]; for (let x = 0; x < W; x++) { t[k + x] = s; s += g[k + Math.min(W - 1, x + r + 1)] - g[k + Math.max(0, x - r)]; } }
+    for (let x = 0; x < W; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[Math.max(0, Math.min(H - 1, y)) * W + x]; for (let y = 0; y < H; y++) { o[y * W + x] = s / (n * n); s += t[Math.min(H - 1, y + r + 1) * W + x] - t[Math.max(0, y - r) * W + x]; } }
+    return o;
+  }
+  /* độ sáng nền giấy quanh từng điểm: chia khối, lấy mức sáng cao của khối và các khối kề (mép bàn tối, bóng tối không kéo nền xuống); trả về ảnh nhị phân */
+  function nenGiay(g, W, H, ng) {
+    const K = Math.max(8, Math.round(Math.max(W, H) / 60)), cw = Math.ceil(W / K), ch = Math.ceil(H / K), a = new Float32Array(cw * ch), b = new Float32Array(cw * ch), h = new Int32Array(256), bin = new Uint8Array(W * H);
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { h.fill(0); let n = 0; for (let y = j * K; y < Math.min(H, j * K + K); y++) for (let x = i * K; x < Math.min(W, i * K + K); x++) { h[g[y * W + x]]++; n++; } let q = n * .25, v = 255; while (v > 0 && (q -= h[v]) > 0) v--; a[j * cw + i] = v; }
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { let m = 0; for (let y = Math.max(0, j - 1); y <= Math.min(ch - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(cw - 1, i + 1); x++) m = Math.max(m, a[y * cw + x]); b[j * cw + i] = m; }
+    for (let y = 0; y < H; y++) { const fy = Math.max(0, Math.min(ch - 1, (y + .5) / K - .5)), j = Math.min(ch - 1, fy | 0), j1 = Math.min(ch - 1, j + 1), v = fy - j;
+      for (let x = 0; x < W; x++) { const fx = Math.max(0, Math.min(cw - 1, (x + .5) / K - .5)), i = Math.min(cw - 1, fx | 0), i1 = Math.min(cw - 1, i + 1), u = fx - i; if (g[y * W + x] < ng * ((b[j * cw + i] * (1 - u) + b[j * cw + i1] * u) * (1 - v) + (b[j1 * cw + i] * (1 - u) + b[j1 * cw + i1] * u) * v)) bin[y * W + x] = 1; } }
+    return bin;
+  }
+  /* các mức dò ô định vị: [độ mịn (phần của cạnh ảnh), ngưỡng so với nền]. Phiếu in đậm nhận ngay ở mức đầu; phiếu photo nhạt cần mức sau */
+  const MUC = [[0, .72], [.0024, .81], [.0014, .77], [.0034, .84], [.0024, .74], [.0014, .7]]; let mucCu = 0, luot = 0;
+  function oVuong(g, W, H, ng = .72, giay = false) {
+    let bin; if (giay) bin = nenGiay(g, W, H, ng); else {
     const I = new Float64Array((W + 1) * (H + 1));
     for (let y = 0; y < H; y++) { let rs = 0; for (let x = 0; x < W; x++) { rs += g[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + rs; } }
-    const RR = Math.max(12, Math.round(Math.max(W, H) / 22)), bin = new Uint8Array(W * H);
+    const RR = Math.max(12, Math.round(Math.max(W, H) / 22));
+    bin = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) { const y0 = Math.max(0, y - RR), y1 = Math.min(H, y + RR + 1), a = y1 * (W + 1), b = y0 * (W + 1);
-      for (let x = 0; x < W; x++) { const x0 = Math.max(0, x - RR), x1 = Math.min(W, x + RR + 1), m = (I[a + x1] - I[b + x1] - I[a + x0] + I[b + x0]) / ((x1 - x0) * (y1 - y0)); if (g[y * W + x] < m * .72) bin[y * W + x] = 1; } }
+      for (let x = 0; x < W; x++) { const x0 = Math.max(0, x - RR), x1 = Math.min(W, x + RR + 1), m = (I[a + x1] - I[b + x1] - I[a + x0] + I[b + x0]) / ((x1 - x0) * (y1 - y0)); if (g[y * W + x] < m * ng) bin[y * W + x] = 1; } }
+    }
     const st = new Int32Array(W * H), out = [], mx = Math.max(W, H), nMax = (mx * .045) ** 2;
     for (let p0 = 0; p0 < W * H; p0++) {
       if (bin[p0] !== 1) continue;
@@ -156,8 +177,16 @@ const PHIEU = (() => {
     const ax = LON[0][0], ay = LON[0][1], w = LON[1][0] - ax, hh = LON[2][1] - ay;
     return (X, Y) => { const u = (X - ax) / w, v = (Y - ay) / hh, z = gg * u + h * v + 1; return [(a * u + b * v + x0) / z, (d * u + e * v + y0) / z]; };
   }
-  function timPhieu(g, W, H) {
-    const V = oVuong(g, W, H); if (V.length < 8) return { loi: 'xa' };
+  function timPhieu(g, W, H, nhanh) {
+    let loi = { loi: 'xa' }; const N = MUC.length, T = nhanh ? [mucCu, 0, 1, 1 + (luot = (luot + 1) % (N - 1))] : [mucCu, ...MUC.keys()], gom = [];
+    for (const i of new Set(T)) { const [m, ng] = MUC[i], t = timMuc(oVuong(m ? min(g, W, H, Math.max(1, Math.round(Math.max(W, H) * m))) : g, W, H, ng, !!m), W, H); if (!t.loi) { mucCu = i; return t; } if (t.loi === 'goc') loi = t; gom.push(t.V); }
+    /* mỗi mức thấy vài ô: gộp lại rồi tìm lần nữa */
+    const V = []; gom.flat().sort((a, b) => b.n - a.n).forEach(v => { if (!V.some(u => (u.x - v.x) ** 2 + (u.y - v.y) ** 2 < Math.max(9, u.n * .5))) V.push(v); }); const t = timMuc(V, W, H); return t.loi ? loi : t;
+  }
+  /* phép chiếu P cộng độ lệch nội suy từ các điểm đã khớp M: [x, y, lệch x, lệch y] */
+  const lech = (P, M) => (X, Y) => { const p = P(X, Y); let sw = 0, dx = 0, dy = 0; for (const [mx, my, ex, ey] of M) { const w = 1 / ((mx - X) ** 2 + (my - Y) ** 2 + 900) ** 1.25; sw += w; dx += w * ex; dy += w * ey; } return [p[0] + dx / sw, p[1] + dy / sw]; };
+  function timMuc(V, W, H) {
+    if (V.length < 8) return { loi: 'xa', V };
     const C = V.slice().sort((a, b) => b.n - a.n).slice(0, 18); let best = null;
     const gan = (p, t, nMin) => { let b = null, bd = t * t; for (const v of V) { if (v.n < nMin) continue; const d = (v.x - p[0]) ** 2 + (v.y - p[1]) ** 2; if (d < bd) { bd = d; b = v; } } return b; };
     const N = C.length, toi = W * H * .1;
@@ -172,31 +201,40 @@ const PHIEU = (() => {
         const w = r % 2 ? e1 : e0, h = r % 2 ? e0 : e1; if (w > h) continue; // cạnh trên ngắn hơn cạnh bên
         const q = [0, 1, 2, 3].map(t => Q[(t + r) % 4]), P = chieu(q.map(z => [z.x, z.y])); if (!P) continue;
         const tol = h * .016, nm = Math.min(...ns);
-        let lon = 0; for (let t = 4; t < 8; t++) if (gan(P(...LON[t]), tol, nm * .45)) lon++; if (lon < 3) continue;
-        let nho = 0; for (const m of NHO) if (gan(P(...m), tol, nm * .06)) nho++;
-        const d = lon * 2 + nho; if (nho >= 8 && (!best || d > best.d)) best = { d, P, h, nm };
+        const L = [0, 1, 2, 3].map(t => [LON[t][0], LON[t][1], 0, 0]); for (let t = 4; t < 8; t++) { const p = P(...LON[t]), v = gan(p, h * .034, nm * .45); if (v) L.push([LON[t][0], LON[t][1], v.x - p[0], v.y - p[1]]); } if (L.length < 7) continue;
+        const Q2 = lech(P, L); let nho = 0; for (const m of NHO) if (gan(Q2(...m), tol, nm * .06)) nho++;
+        const d = (L.length - 4) * 2 + nho; if (nho >= 8 && (!best || d > best.d)) best = { d, P: Q2, h, nm };
       }
     }
-    if (!best) return { loi: 'goc' };
+    if (!best) return { loi: 'goc', V };
     /* loại phiếu + hiệu chỉnh cong giấy bằng độ lệch của từng ô định vị */
     const dem = l => NHO3[l].filter(m => gan(best.P(...m), best.h * .012, best.nm * .06)).length / NHO3[l].length;
-    const d6 = dem(6), d8 = dem(8), loai = d6 > d8 ? 6 : 8; if (Math.max(d6, d8) < .5) return { loi: 'goc' };
+    const d6 = dem(6), d8 = dem(8), loai = d6 > d8 ? 6 : 8; if (Math.max(d6, d8) < .5) return { loi: 'goc', V };
     const M = []; LON.concat(NHO, NHO3[loai]).forEach((m, i) => { const p = best.P(...m), v = gan(p, best.h * .016, best.nm * (i < 8 ? .4 : .06)); if (v) M.push([m[0], m[1], v.x - p[0], v.y - p[1]]); });
-    const F = (X, Y) => { const p = best.P(X, Y); let sw = 0, dx = 0, dy = 0; for (const [mx, my, ex, ey] of M) { const w = 1 / ((mx - X) ** 2 + (my - Y) ** 2 + 900) ** 1.25; sw += w; dx += w * ex; dy += w * ey; } return [p[0] + dx / sw, p[1] + dy / sw]; };
+    /* ô nào lệch hẳn so với các ô định vị xung quanh là nhận nhầm: bỏ (nhận nhầm một ô có thể làm lệch cả hàng) */
+    for (;;) { let x = -1, d = best.h * .0075; M.forEach((m, i) => { if (M.length < 9) return; const p = best.P(m[0], m[1]), q = lech(best.P, M.filter((_, j) => j !== i))(m[0], m[1]), e = Math.hypot(q[0] - p[0] - m[2], q[1] - p[1] - m[3]); if (e > d) { d = e; x = i; } }); if (x < 0) break; M.splice(x, 1); }
+    const con = y => M.filter(m => NHO3[loai].some(n => n[0] === m[0] && n[1] === m[1]) && (y ? m[1] > 3000 : m[1] < 3000)).length; if (con(true) < 3 || con(false) < 2) return { loi: 'goc', V };
+    const F = lech(best.P, M);
     return { loai, F, M };
   }
   /* ---------- ĐỌC MỘT PHIẾU TRONG ẢNH XÁM ---------- */
-  function doc(g, W, H) {
-    const t = timPhieu(g, W, H); if (t.loi) return t;
+  function doc(g, W, H, nhanh) {
+    const t = timPhieu(g, W, H, nhanh); if (t.loi) return t;
     const lay = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y); if (xi < 0 || yi < 0 || xi >= W - 1 || yi >= H - 1) return -1; const fx = x - xi, fy = y - yi, p = yi * W + xi; return (g[p] * (1 - fx) + g[p + 1] * fx) * (1 - fy) + (g[p + W] * (1 - fx) + g[p + W + 1] * fx) * fy; };
     const DIA = []; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i * i + j * j <= 10) DIA.push([i * 3.5, j * 3.5]); const SAT = [[-13, -22], [13, -22], [-13, 22], [13, 22]];
     const G = NG[t.loai], B = [];
-    const mau = (X, Y) => { const c = t.F(X, Y), ux = t.F(X + 20, Y), uy = t.F(X, Y + 20), ax = (ux[0] - c[0]) / 20, ay = (ux[1] - c[1]) / 20, bx = (uy[0] - c[0]) / 20, by = (uy[1] - c[1]) / 20;
+    /* căn từng cụm ô: dịch nhẹ (tối đa khoảng 1/3 hàng) sao cho vòng tròn in trên giấy trùng vị trí đọc; giấy cong, nhăn vẫn đúng tâm ô */
+    const CUM = new Map(); for (const n of G) n.o.forEach(o => { const k = n.k + (n.k === 'I' ? (n.c / 5 | 0) : n.k === 'II' ? n.c : n.k === 'III' ? n.c + (o[2] > 2870 ? 'd' : 't') : o[2] > 1031 ? 'd' : 't'); o[3] = k; if (!CUM.has(k)) CUM.set(k, []); CUM.get(k).push(o); });
+    const VT = Array.from({ length: 12 }, (_, i) => [Math.cos(i * Math.PI / 6), Math.sin(i * Math.PI / 6)]), DICH = {};
+    for (const [k, L] of CUM) { const E = L.map(o => { const c = t.F(o[1], o[2]), a = t.F(o[1] + 20, o[2]), b = t.F(o[1], o[2] + 20); return [c, (a[0] - c[0]) / 20, (a[1] - c[1]) / 20, (b[0] - c[0]) / 20, (b[1] - c[1]) / 20]; });
+      const diem = (dx, dy) => { let q = 0; for (const [c, ax, ay, bx, by] of E) { let v = 0, r = 0; for (const [i, j] of VT) { const X = dx + i * 16.2, Y = dy + j * 16.2, U = dx + i * 22, W1 = dy + j * 22; v += lay(c[0] + ax * X + bx * Y, c[1] + ay * X + by * Y); r += lay(c[0] + ax * U + bx * W1, c[1] + ay * U + by * W1); } q += Math.min(60 * 12, r - v); } return q - (dx * dx + dy * dy) * E.length * .15; };
+      let bx = 0, by = 0, bd = diem(0, 0); for (const b of [5, 2.5]) { const x0 = bx, y0 = by, n = b === 5 ? 3 : 1; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (i || j) { const d = diem(x0 + i * b, y0 + j * b); if (d > bd) { bd = d; bx = x0 + i * b; by = y0 + j * b; } } } DICH[k] = [bx, by]; }
+    const mau = (X, Y, k) => { if (k) { X += DICH[k][0]; Y += DICH[k][1]; } const c = t.F(X, Y), ux = t.F(X + 20, Y), uy = t.F(X, Y + 20), ax = (ux[0] - c[0]) / 20, ay = (ux[1] - c[1]) / 20, bx = (uy[0] - c[0]) / 20, by = (uy[1] - c[1]) / 20;
       let s = 0; for (const [i, j] of DIA) { const v = lay(c[0] + ax * i + bx * j, c[1] + ay * i + by * j); if (v < 0) return null; s += v; } 
       /* nền giấy ngay sát ô (4 hướng chéo, tránh đường kẻ và ô bên cạnh) – nhờ vậy bóng tay, bóng điện thoại không làm nhầm */
       const nn = []; for (const [i, j] of SAT) { let q = 0; for (const e of [-2.5, 0, 2.5]) q += lay(c[0] + ax * (i + e) + bx * j, c[1] + ay * (i + e) + by * j); nn.push(q / 3); } nn.sort((p, q) => q - p);
       return { v: s / DIA.length, w: (nn[0] + nn[1] + nn[2]) / 3 }; };
-    for (const n of G) for (const o of n.o) { const m = mau(o[1], o[2]); if (!m) return { loi: 'goc' }; B.push(m); }
+    for (const n of G) for (const o of n.o) { const m = mau(o[1], o[2], o[3]); if (!m) return { loi: 'goc' }; B.push(m); }
     const den = LON.concat(NHO).map(([x, y]) => lay(...t.F(x, y))).filter(v => v >= 0).sort((a, b) => a - b), D = den[den.length >> 1];
     const W0 = B.map(b => b.w).sort((a, b) => a - b)[B.length >> 1]; let z = 0; const tuong = [], dam = b => Math.max(0, Math.min(1, (b.w - b.v) / Math.max(20, b.w - Math.max(0, D * b.w / W0))));
     for (const b of B) { const dl = Math.max(0, D * b.w / W0); tuong.push(b.w - dl); b.f = dam(b); b.l = (b.v - b.w) / Math.max(20, b.w - dl); }
@@ -523,7 +561,7 @@ function ptBang(b, box) {
   const X = ptXep(R, PT_XEP).filter(r => PT_LOC === 'all' || (PT_LOC === 'nang' ? r.nang.length : r.nang.length || r.nhe.length)), v2 = x => String(Math.round(x * 100) / 100).replace('.', ',');
   box.innerHTML = `<p><b>${R.length}</b> phiếu · điểm trung bình <b>${v2(tb)}</b> · <span class="${nang.length ? 'rv-no' : ''}"><b>${nang.length}</b> phiếu cần xử lí</span> · ${nhe.length} phiếu có lưu ý · ${b.hs.length ? `<b>${R.vang.length}</b> học sinh chưa có phiếu` : 'chưa có danh sách'}</p>
   <div class="row"><label>Xếp theo <select class="sel" id="ptX1"><option value="sbd">số báo danh</option><option value="diem">điểm cao xuống thấp</option><option value="lop">lớp</option></select></label><label>Hiện <select class="sel" id="ptX2"><option value="all">tất cả</option><option value="nang">phiếu cần xử lí</option><option value="cb">mọi phiếu có cảnh báo</option></select></label><button class="btn main" id="ptXL">⬇ Xuất Excel</button><button class="btn main" id="ptXP">⬇ Xuất PDF</button><button class="btn" id="ptPC">📈 Tỉ lệ đúng từng câu</button><button class="btn" id="ptLK">💾 Lưu vào 📊 Kết quả</button></div>
-  ${X.length ? `<div class="adm-wrap" style="max-height:60vh"><table class="adm-table"><thead><tr><th>SBD</th><th>Họ và tên</th><th>Lớp</th><th>Mã đề</th><th>I</th><th>II</th><th>III</th><th>Tổng</th><th>Thang 10</th><th>Cảnh báo</th><th></th></tr></thead><tbody>${X.map(r => `<tr${r.nang.length ? ' style="background:#ffe9e9"' : r.nhe.length ? ' style="background:#fff8e1"' : ''}><td>${esc(r.sbd)}</td><td class="l">${esc(r.name || '?')}</td><td>${esc(r.lop)}</td><td>${esc(r.de)}</td>${r.co ? `<td>${v2(r.p1)}</td><td>${v2(r.p2)}</td><td>${v2(r.p3)}</td><td>${v2(r.tong)}</td><td><b>${v2(r.s10)}</b></td>` : '<td colspan="5" class="rv-no">chưa chấm được</td>'}<td class="l">${r.nang.map(t => `<b class="rv-no">⛔ ${esc(t)}</b>`).concat(r.nhe.map(t => '⚠️ ' + esc(t))).join('<br>') || '✔'}</td><td><button class="btn sm" data-px="${esc(r.id)}">👁 Xem, sửa</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có phiếu nào.</p>'}
+  ${X.length ? `<div class="adm-wrap" style="max-height:60vh"><table class="adm-table"><thead><tr><th>SBD</th><th>Họ và tên</th><th>Lớp</th><th>Mã đề</th><th>I</th><th>II</th><th>III</th><th>Tổng</th><th>Thang 10</th><th>Cảnh báo</th><th></th></tr></thead><tbody>${X.map(r => `<tr${r.nang.length ? ' style="background:#ffe9e9"' : r.nhe.length ? ' style="background:#fff8e1"' : ''}><td>${esc(r.sbd)}</td><td class="l">${esc(r.name || '?')}</td><td>${esc(r.lop)}</td><td>${esc(r.de)}</td>${r.co ? `<td>${v2(r.p1)}</td><td>${v2(r.p2)}</td><td>${v2(r.p3)}</td><td>${v2(r.tong)}</td><td><b>${v2(r.s10)}</b></td>` : '<td colspan="5" class="rv-no">chưa chấm được</td>'}<td class="l">${r.nang.map(t => `<b class="rv-no">⛔ ${esc(t)}</b>`).concat(r.nhe.map(t => '⚠️ ' + esc(t))).join('<br>') || '✔'}</td><td><button class="btn sm" data-px="${esc(r.id)}">👁 Xem, sửa</button>${r.nang.some(t => /^TRÙNG/.test(t)) ? `<button class="btn sm" data-pg="${esc(r.id)}">✔ Giữ phiếu này</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Chưa có phiếu nào.</p>'}
   ${b.hs.length && R.length && R.vang.length ? `<details class="howto"><summary>🔎 ${R.vang.length} học sinh chưa có phiếu</summary><p>${R.vang.map(h => esc(h.sbd + ' – ' + h.name + (h.lop ? ' (' + h.lop + ')' : ''))).join('; ')}</p></details>` : ''}`;
   const lai = () => ptBang(PT.get(b.id), box); $('#ptX1', box).value = PT_XEP; $('#ptX2', box).value = PT_LOC; $('#ptX1', box).onchange = e => { PT_XEP = e.target.value; lai(); }; $('#ptX2', box).onchange = e => { PT_LOC = e.target.value; lai(); };
   $('#ptXL', box).onclick = () => R.length ? download(PT_XL.kq(b, R, PT_XEP), 'KetQua_' + ptTenF(b) + (PT_XEP === 'diem' ? '_theo_diem' : PT_XEP === 'lop' ? '_theo_lop' : '_theo_SBD') + '.xlsx') : toast('Chưa có phiếu nào');
@@ -534,6 +572,7 @@ function ptBang(b, box) {
     ok.forEach(r => { const rec = { id: 'F' + r.id, mode: 'card', topic: 'CARD', topicName: b.title, lang: 'vi', name: r.name, sbd: r.sbd, lop: r.lop, truong: r.truong, p1: r.p1, p2: r.p2, p3: r.p3, score: r.tong, score10: r1(r.s10), max: r.max, dur: 0, startAt: b.created, submitAt: now, warns: 0, auto: '', card: 'phiếu tô', answers: '', keyStr: '', chiTiet: r.ct, sesId: b.id, schoolId: sc, examSchool: sc, examOwner: uid }; const i = res.findIndex(x => x.id === rec.id); if (i >= 0) res[i] = rec; else res.push(rec); if (NET.kind() !== 'local' && !da.has(rec.id)) { NET.addResult(rec); da.add(rec.id); gui++; } });
     store.set(LS_RES, res); if (gui) store.set('HTAI_THCS_cardSent', [...da].slice(-5000)); toast(`✔ Đã lưu ${ok.length} bài vào 📊 Kết quả` + (gui ? ` và gửi ${gui} bài lên máy chủ` : '')); };
   $$('[data-px]', box).forEach(n => n.onclick = () => ptXem(b.id, n.dataset.px, lai));
+  $$('[data-pg]', box).forEach(n => n.onclick = async () => { const b2 = PT.get(b.id), g = b2.bai.find(x => x.id === n.dataset.pg), L = b2.bai.filter(x => x.sbd === g.sbd && x.id !== g.id); if (!await confirmBox('Giữ phiếu này?', `Bỏ ${L.length} phiếu khác cùng số báo danh <b>${esc(g.sbd)}</b>.`, '✔ Giữ phiếu này')) return; b2.bai = b2.bai.filter(x => !L.includes(x)); PT.put(b2); L.forEach(x => PT.anhXoa(x.id)); lai(); });
 }
 /* xem ảnh phiếu đã chấm, sửa số báo danh, mã đề và câu trả lời */
 async function ptXem(bid, id, xong) {
@@ -578,17 +617,23 @@ async function ptCamera(bid, xong) {
   if ($('#ptCam')) return; const el = document.createElement('div'); el.id = 'ptCam'; el.innerHTML = `<div class="pc-top"><b>📝 ${esc(PT.get(bid).title)}</b><span id="pcN"></span><button class="btn sm" id="pcD" hidden>🔦 Đèn</button><button class="btn sm" id="pcX">✕ Xong</button></div><div class="pc-v"><video id="pcV" playsinline muted autoplay></video><canvas id="pcC"></canvas><div class="pc-m" id="pcM">Đang mở camera…</div></div><div class="pc-kq" id="pcK"><p>Đặt phiếu phẳng, đủ sáng, sao cho thấy hết các ô vuông đen. Máy tự nhận, không cần bấm chụp.</p></div>`;
   document.body.appendChild(el); document.body.style.overflow = 'hidden'; let dung = false, st = null, khoa = null, kCuoi = null, truoc = '', cuoi = '', ac = null; const v = $('#pcV'), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }), ov = $('#pcC');
   const dem = () => $('#pcN').textContent = PT.get(bid).bai.length + (PT.get(bid).hs.length ? '/' + PT.get(bid).hs.length : '') + ' phiếu', bip = (f, t) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .15; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + t); } catch (_) {} };
-  const dong = () => { if (dung) return; dung = true; if (khoa) khoa.release().catch(() => {}); if (st) st.getTracks().forEach(t => t.stop()); el.remove(); if (!document.querySelector('.ov.show')) document.body.style.overflow = ''; navDrop('ptCam'); xong && xong(); }; navPush('ptCam', dong); $('#pcX').onclick = dong; dem();
+  const dong = () => { if (dung) return; dung = true; if (khoa) khoa.release().catch(() => {}); if (st) st.getTracks().forEach(t => t.stop()); el.remove(); if (!document.querySelector('.ov.show')) document.body.style.overflow = ''; navDrop('ptCam'); xong && xong(); setTimeout(() => { const o = $('#ptKQ'); if (o && o.offsetParent && PT.get(bid).bai.length) o.closest('fieldset').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); }; navPush('ptCam', dong); $('#pcX').onclick = dong; dem();
   try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } }); if (dung) return st.getTracks().forEach(t => t.stop()); v.srcObject = st; await v.play(); const tk = st.getVideoTracks()[0], cap = tk.getCapabilities ? tk.getCapabilities() : {}; if (cap.torch) { let on = false; $('#pcD').hidden = false; $('#pcD').onclick = () => { on = !on; tk.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }; } $('#pcM').textContent = 'Đưa phiếu vào khung hình'; if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (dung) w.release(); else khoa = w; }).catch(() => {}); }
   catch (e) { $('#pcM').innerHTML = 'Không mở được camera: ' + esc(e.message || e.name) + '.<br>Trang phải mở bằng https và được phép dùng camera. Có thể chụp ảnh rồi bấm "🖼 Chọn ảnh hoặc PDF".'; return; }
-  const hien = (p, moi) => { const r = chamPhieu(PT.get(bid)).find(x => x.id === p.id); if (!r) return; $('#pcK').className = 'pc-kq ' + (r.nang.length ? 'do' : r.nhe.length ? 'vang' : 'xanh'); $('#pcK').innerHTML = `<b>${esc(r.sbd)} ${esc(r.name)} ${r.lop ? '· ' + esc(r.lop) : ''} · đề ${esc(r.de)}${r.co ? ` · ${String(r.s10).replace('.', ',')} điểm` : ''}</b>${moi ? '' : ' (đã quét rồi)'}<br>${r.nang.map(t => '⛔ ' + esc(t)).concat(r.nhe.map(t => '⚠️ ' + esc(t))).join('<br>') || '✔ Không có cảnh báo – đưa phiếu tiếp theo'}<br><button class="btn sm" id="pcS">👁 Xem, sửa</button>`; $('#pcS').onclick = () => { ptXem(bid, p.id, dem); const o = $('#ptX'); if (o) o.style.zIndex = 2200; }; navigator.vibrate && navigator.vibrate(r.nang.length ? [120, 80, 120] : 60); bip(r.nang.length ? 300 : r.nhe.length ? 620 : 980, r.nang.length ? .4 : .12); };
+  let hoi = false; /* trùng số báo danh: dừng nhận phiếu, hỏi có thay bài trước không */
+  const hoiTrung = p => { const b = PT.get(bid), cu = /[_*]/.test(p.sbd) ? [] : b.bai.filter(x => x.id !== p.id && x.sbd === p.sbd); if (!cu.length) return false; hoi = true;
+    const R = chamPhieu(b), r = R.find(x => x.id === p.id), d = x => x && x.co ? String(x.tong).replace('.', ',') + ' điểm' : 'chưa chấm được', bo = L => { const b2 = PT.get(bid); b2.bai = b2.bai.filter(x => !L.includes(x.id)); PT.put(b2); L.forEach(x => PT.anhXoa(x)); };
+    $('#pcM').textContent = '⏸ Chờ thầy cô chọn'; $('#pcK').className = 'pc-kq do'; $('#pcK').innerHTML = `<b>Số báo danh ${esc(r.sbd)} ${esc(r.name)} đã có bài rồi.</b><br>Bài trước: ${cu.map(x => d(R.find(y => y.id === x.id))).join('; ')}. Vừa quét: ${d(r)}.<br><b>Có thay bài trước không?</b><div class="row"><button class="btn sm main" id="pcT1">✔ Thay bài trước</button> <button class="btn sm" id="pcT2">Giữ bài trước</button> <button class="btn sm" id="pcT3">Để cả hai, xem sau</button></div>`;
+    const xong1 = (L, t) => { bo(L); hoi = false; dem(); $('#pcM').textContent = ''; $('#pcK').className = 'pc-kq xanh'; $('#pcK').innerHTML = '<b>' + t + '</b><br>Đưa phiếu tiếp theo.'; };
+    $('#pcT1').onclick = () => xong1(cu.map(x => x.id), '✔ Đã thay bằng bài vừa quét'); $('#pcT2').onclick = () => xong1([p.id], '✔ Đã giữ bài trước'); $('#pcT3').onclick = () => xong1([], 'Đã giữ cả hai – xử lí ở mục ⑥'); navigator.vibrate && navigator.vibrate([120, 80, 120]); bip(300, .4); return true; };
+  const hien = (p, moi) => { if (moi && hoiTrung(p)) return; const r = chamPhieu(PT.get(bid)).find(x => x.id === p.id); if (!r) return; $('#pcK').className = 'pc-kq ' + (r.nang.length ? 'do' : r.nhe.length ? 'vang' : 'xanh'); $('#pcK').innerHTML = `<b>${esc(r.sbd)} ${esc(r.name)} ${r.lop ? '· ' + esc(r.lop) : ''} · đề ${esc(r.de)}${r.co ? ` · ${String(r.s10).replace('.', ',')} điểm` : ''}</b>${moi ? '' : ' (đã quét rồi)'}<br>${r.nang.map(t => '⛔ ' + esc(t)).concat(r.nhe.map(t => '⚠️ ' + esc(t))).join('<br>') || '✔ Không có cảnh báo – đưa phiếu tiếp theo'}<br><button class="btn sm" id="pcS">👁 Xem, sửa</button>`; $('#pcS').onclick = () => { ptXem(bid, p.id, dem); const o = $('#ptX'); if (o) o.style.zIndex = 2200; }; navigator.vibrate && navigator.vibrate(r.nang.length ? [120, 80, 120] : 60); bip(r.nang.length ? 300 : r.nhe.length ? 620 : 980, r.nang.length ? .4 : .12); };
   /* gộp khung hình: giữ tối đa 16 khung của phiếu đang đặt trước máy; thấy phiếu khác thì bỏ hết làm lại */
   let KH = []; const thieu = k => { const b = PT.get(bid), K = b.de[k.de] || (Object.keys(b.de).length === 1 ? Object.values(b.de)[0] : null); return /_/.test(k.sbd + k.de) || !!K && ([...K.I].some((_, i) => !k.I[i]) || K.II.some((_, i) => /_/.test(k.II[i] || '_')) || K.III.some((_, i) => !k.III[i])); };
   const khacPhieu = (g, k) => { if (g.loai !== k.loai) return true; let n = 0; const so = (a, b, h) => { if (a && b && !/[_*]/.test(a + b) && a !== b) n += h; }; [0, 1, 2].forEach(i => { so(g.sbd[i], k.sbd[i], 9); so(g.de[i], k.de[i], 9); }); k.I.forEach((x, i) => so(x, g.I[i], 1)); k.II.forEach((x, i) => [...x].forEach((c, j) => so(c, g.II[i][j], 1))); return n > 2; };
   const themKhung = k => { if (KH.some(g => khacPhieu(g, k))) KH = []; KH.push(k); if (KH.length > 16) KH.shift(); return PHIEU.gop(KH); };
-  const vong = () => { if (dung) return; const w = v.videoWidth, h = v.videoHeight; if (w && !document.querySelector('#ptX.show')) { const s = Math.min(1, 1500 / Math.max(w, h)); cv.width = Math.round(w * s); cv.height = Math.round(h * s); cx.drawImage(v, 0, 0, cv.width, cv.height); let k = null; try { k = PHIEU.doc(PHIEU.xam(cv), cv.width, cv.height); } catch (_) { k = { loi: 'xa' }; }
+  const vong = () => { if (dung) return; const w = v.videoWidth, h = v.videoHeight; if (w && !hoi && !document.querySelector('#ptX.show')) { const s = Math.min(1, 1500 / Math.max(w, h)); cv.width = Math.round(w * s); cv.height = Math.round(h * s); cx.drawImage(v, 0, 0, cv.width, cv.height); let k = null; try { k = PHIEU.doc(PHIEU.xam(cv), cv.width, cv.height, true); } catch (_) { k = { loi: 'xa' }; }
       ov.width = cv.width; ov.height = cv.height; const o = ov.getContext('2d');
-      if (k.loi) { truoc = ''; if (k.loi === 'xa') { cuoi = ''; KH = []; } $('#pcM').textContent = k.loi === 'xa' ? 'Đưa phiếu vào khung hình' : k.loi === 'toi' ? 'Hơi tối – thêm ánh sáng' : 'Đưa máy lên cao hơn để thấy đủ các ô vuông đen'; }
+      if (k.loi) { truoc = ''; if (k.loi === 'xa') { cuoi = ''; KH = []; } $('#pcM').textContent = k.loi === 'xa' ? 'Đưa phiếu vào khung hình' : k.loi === 'toi' ? 'Hơi tối – thêm ánh sáng' : 'Đang tìm các ô vuông đen – để máy cách phiếu 30 – 40 cm, thấy trọn phần tô'; }
       else { k = themKhung(k); const cho = KH.length < 8 && thieu(k), t0 = ptVan(k), t = cuoi && kCuoi && ptGan(k, kCuoi) ? cuoi : t0, khop = t === truoc; o.strokeStyle = khop ? '#00e676' : '#ffc400'; o.lineWidth = 6; o.beginPath(); PHIEU.LON.slice(0, 4).forEach((p, i) => { const q = k.F(...p); i ? o.lineTo(...q) : o.moveTo(...q); }); o.closePath(); o.stroke(); $('#pcM').textContent = t === cuoi ? '✔ Đã ghi – đưa phiếu tiếp theo' : cho && khop ? 'Có câu chưa thấy nét tô – nghiêng nhẹ điện thoại để tránh lóa' : khop ? '' : 'Giữ yên máy…'; if (khop && !cho && t !== cuoi) { cuoi = t; kCuoi = k; const r = ptThem(bid, k, cv); dem(); hien(r.phieu, r.moi); } truoc = t; } }
     setTimeout(vong, 90); }; vong();
 }
@@ -597,5 +642,20 @@ async function ptCamera(bid, xong) {
 async function ptNen(o) { const t = JSON.stringify(o); if (typeof CompressionStream === 'undefined') return b64u(t); const u = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); return 'z.' + btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 async function ptGiaiNen(h) { if (!h.startsWith('z.')) return unb64u(h); const u = Uint8Array.from(atob(h.slice(2).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
 async function phieuTuLink(h) { try { const o = JSON.parse(await ptGiaiNen(h)); let b = PT.get(o.i); const de = {}; o.k.forEach(([m, a, d, s]) => de[m] = { I: a, II: d ? d.split(' ') : [], III: s ? s.split(' ') : [] }); if (!b) b = { id: o.i, title: o.t, hs: [], bai: [], created: new Date().toISOString() }; b.title = o.t; b.de = de; b.diem = o.d; if (PT_GIAY[o.g]) b.giay = o.g; if (o.h && o.h.length) b.hs = o.h.map(a => ({ sbd: a[0], so: so3(a[0]), name: a[1], lop: a[2], truong: '' })); PT.put(b); return b; } catch (_) { return null; } }
+/* điện thoại đã đăng nhập từ trước (còn thẻ đăng nhập hợp lệ, tài khoản đã duyệt) thì vào thẳng, không hỏi lại mật khẩu */
+async function ptNhoDN() {
+  if (!/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) || !CITY.load()) return false;
+  try { await CITY.token(); await CITY.profile(); if (CITY.U && (CITY.isSuper() || (CITY.PROF && CITY.PROF.approved && !CITY.PROF.mustChange))) { sessionStorage.setItem(LS_CU.replace('user', 'ok'), CITY.U.uid); return true; } } catch (_) {} return false;
+}
+/* vào từ mã QR (#phieu=…) hoặc mở lại bài đang chấm (#cham=…). Địa chỉ đổi thành #cham=mã bài (không chứa đáp án): tải lại trang hay mở lại vẫn về đúng bài */
+async function ptVao(ma, id) {
+  if (CITY.on()) { if (!await ptNhoDN() && !await cityLogin()) return; } else if (!await adminLogin()) return;
+  await loadRoster(); const b = ma ? await phieuTuLink(ma) : PT.get(id), sach = location.pathname + location.search;
+  if (!b) { history.replaceState(null, '', sach); return toast('Mã bài chấm phiếu không hợp lệ'); }
+  history.replaceState(null, '', sach + '#cham=' + b.id);
+  if (/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)) { try { teacherApp(); } catch (_) {} /* thoát khỏi bài thì về trang chấm của giáo viên */
+    const giu = () => navPush('ptGiu', () => { toast('Bấm quay lại lần nữa để thoát phần mềm'); setTimeout(giu, 3000); }); giu(); }
+  moPhieu(b.id); if (ma) $('#ptQ').click();
+}
 /* mở riêng phần chấm phiếu trong một cửa sổ (dùng cho điện thoại) */
-function moPhieu(id) { if (id) PT_CUR = id; const cu = $('#thePhieu'); if (cu) cu.innerHTML = ''; modal('ptBox', '📝 Chấm phiếu tô Huế Smart 7991', phieuHTML()); phieuBind(); const x = $('#ptBox .ph .x'); x.onclick = () => { closeModal('ptBox'); $('#ptBox .pb').innerHTML = ''; if (cu) { cu.innerHTML = phieuHTML(); phieuBind(); } }; }
+function moPhieu(id) { if (id) PT_CUR = id; else if (!PT.get(PT_CUR) && PT.all().length) PT_CUR = PT.all()[0].id; /* mở lại bài làm gần nhất */ const cu = $('#thePhieu'); if (cu) cu.innerHTML = ''; modal('ptBox', '📝 Chấm phiếu tô Huế Smart 7991', phieuHTML()); phieuBind(); const x = $('#ptBox .ph .x'); x.onclick = () => { closeModal('ptBox'); $('#ptBox .pb').innerHTML = ''; if (cu) { cu.innerHTML = phieuHTML(); phieuBind(); } }; }

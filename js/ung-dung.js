@@ -1260,7 +1260,8 @@ async function deepLink() {
   const go = h.match(/^go=(test|practice):(\w+)/);
   if (go) { history.replaceState(null, '', location.pathname + location.search); const t = go[2] === 'GV' && !BANKS.GV ? null : go[2]; setTimeout(() => openStart(go[1], t), 300); return; }
   const ph = h.match(/^phieu=(.+)$/); // mã QR của phần chấm phiếu tô
-  if (ph) { history.replaceState(null, '', location.pathname + location.search); if (CITY.on()) { if (!await cityLogin()) return; } else if (!await adminLogin()) return; await loadRoster(); const b = await phieuTuLink(ph[1]); if (b) { moPhieu(b.id); return $('#ptQ').click(); } return toast('Mã bài chấm phiếu không hợp lệ'); }
+  if (ph) return ptVao(ph[1]);
+  const ch = h.match(/^cham=(\w+)$/); if (ch) return ptVao(null, ch[1]);
   const sc = h.match(/^scan=(.+)$/);
   if (sc) { const s = sesFromLink(sc[1]); history.replaceState(null, '', location.pathname + location.search); if (!s) return toast('Mã phiên chấm không hợp lệ');
     if (CITY.on()) { if (!await cityLogin()) return; }
