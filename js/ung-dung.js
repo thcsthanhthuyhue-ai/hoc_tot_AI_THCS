@@ -948,7 +948,7 @@ async function superOK(what, failMsg) {
   return true;
 }
 const requireSuper = what => superOK(what + '<br>Thao tác này làm thay đổi cấu hình hoặc dữ liệu của phần mềm.');
-const MODE_VI = { test: 'Kiểm tra', practice: 'Luyện tập', card: 'Chấm thẻ ABCD' }, LANG_VI = { vi: 'Tiếng Việt', en: 'English', fr: 'Français' };
+const MODE_VI = { test: 'Kiểm tra', practice: 'Luyện tập', card: 'Chấm thẻ, phiếu tô 7991' }, LANG_VI = { vi: 'Tiếng Việt', en: 'English', fr: 'Français' };
 function filtered() {
   let a = store.get(LS_RES, []);
   a = a.filter(r => (ADM.topic === 'ALL' || r.topic === ADM.topic) && (ADM.mode === 'ALL' || r.mode === ADM.mode) && (ADM.lop === 'ALL' || r.lop === ADM.lop) && (ADM.truong === 'ALL' || r.truong === ADM.truong) && khopBoLoc(r, ADM.f));
@@ -1259,6 +1259,8 @@ async function deepLink() {
   const h = location.hash.slice(1); if (!h) return;
   const go = h.match(/^go=(test|practice):(\w+)/);
   if (go) { history.replaceState(null, '', location.pathname + location.search); const t = go[2] === 'GV' && !BANKS.GV ? null : go[2]; setTimeout(() => openStart(go[1], t), 300); return; }
+  const ph = h.match(/^phieu=(.+)$/); // mã QR của phần chấm phiếu tô
+  if (ph) { history.replaceState(null, '', location.pathname + location.search); if (CITY.on()) { if (!await cityLogin()) return; } else if (!await adminLogin()) return; await loadRoster(); const b = await phieuTuLink(ph[1]); if (b) { moPhieu(b.id); return $('#ptQ').click(); } return toast('Mã bài chấm phiếu không hợp lệ'); }
   const sc = h.match(/^scan=(.+)$/);
   if (sc) { const s = sesFromLink(sc[1]); history.replaceState(null, '', location.pathname + location.search); if (!s) return toast('Mã phiên chấm không hợp lệ');
     if (CITY.on()) { if (!await cityLogin()) return; }

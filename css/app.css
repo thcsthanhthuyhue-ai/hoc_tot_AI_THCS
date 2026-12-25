@@ -522,3 +522,32 @@ table.bangma.to th,table.bangma.to td{font-size:30px;padding:8px 22px}
 .the-big small{font-size:14px;font-weight:500;color:#5b4a66}.the-big.on{border-color:#c2185b;background:#c2185b;color:#fff}.the-big.on small{color:#f3e5f5}
 .the-buoc{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
 .ov.tren{z-index:2100!important}
+
+/* ===== CHẤM PHIẾU TÔ A4 (js/phieu-to.js) ===== */
+.cham-phieu>#thePhieu~fieldset,.cham-phieu>#thePhieu~details{display:none}
+.the-chon{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.pt-diem{margin:10px 0}.pt-diem .num{width:96px}.pt-diem label{display:inline-block;margin:2px 6px 2px 0;white-space:nowrap}
+.pt-xem{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}.pt-anh{max-height:72vh;overflow:auto;border:1px solid #ddd;border-radius:8px;background:#fafafa}
+@media(max-width:760px){.pt-xem{grid-template-columns:1fr}}
+#ptCam{position:fixed;inset:0;z-index:2050;background:#111;color:#fff;display:flex;flex-direction:column}
+#ptCam .pc-top{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#5a0f63}#ptCam .pc-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ptCam .pc-v{position:relative;flex:1;min-height:0}#ptCam video,#ptCam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#ptCam .pc-m{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-weight:700;text-shadow:0 1px 4px #000}
+#ptCam .pc-kq{padding:10px 14px;max-height:34vh;overflow:auto;background:#263238;font-size:16px;line-height:1.45}#ptCam .pc-kq.xanh{background:#0b6b3a}#ptCam .pc-kq.vang{background:#7a5a00}#ptCam .pc-kq.do{background:#a01818}
+@media (max-width:640px){
+  .pt-diem table{min-width:0!important;width:100%!important;display:block}
+  .pt-diem,.pt-diem tbody,.pt-diem tr,.pt-diem td{display:block;width:auto!important;text-align:left!important}
+  .pt-diem thead,.pt-diem tr:has(>th){display:none}
+  .pt-diem tr{padding:6px 0;border-bottom:1px solid #ddd}
+  .pt-diem td{white-space:normal!important;border:0!important;padding:3px 8px!important}
+  .pt-diem td:first-child{font-weight:700}
+  .pt-diem td:nth-child(2)::before{content:"Số câu: "}
+  .pt-diem td:nth-child(4)::before{content:"Cả phần: "}
+}
+
+/* lời nhắc luôn nổi trên mọi cửa sổ */
+.toast{z-index:5000}
+.gvTo{width:100%;font-size:20px;padding:14px;justify-content:center}
+#qrBox .qrwrap svg{width:min(80vw,440px);height:auto}
+#thePhieu .help,#ptBox .help{max-width:none}.howto .kt td{white-space:normal}
+.howto table.kt{border-collapse:collapse;width:100%}.howto table.kt th,.howto table.kt td{border:1px solid #cbb6d6;padding:6px 8px;text-align:left;vertical-align:top}

@@ -312,14 +312,14 @@ async function bankToDocx(bank, note) {
   };
   const imgs = async q => { if (!q.img || !q.img.html) return ''; const srcs = [...q.img.html.matchAll(/src="([^"]+)"/g)].map(m => m[1]); let s = ''; for (const x of srcs) s += await pic(x); return s; };
   const H = 'C00000', bad = q => q._bad ? P('⚠ CẦN SỬA: ' + q._bad.join('; '), { b: true, c: 'C00000', hl: true, sz: 22 }) : '';
-  let body = P(bank.title || 'ĐỀ KIỂM TRA', { b: true, center: true, sz: 30, c: '880E4F' }) + P(bank._phu || '(Đề đã được Học tốt AI THCS chuẩn hoá theo mẫu – có thể chỉnh sửa rồi tải lên lại)', { i: true, center: true, sz: 20, c: '1F4E79' });
+  let body = bank._dauRieng ? '' : P(bank.title || 'ĐỀ KIỂM TRA', { b: true, center: true, sz: 30, c: '880E4F' }) + P(bank._phu || '(Đề đã được Học tốt AI THCS chuẩn hoá theo mẫu – có thể chỉnh sửa rồi tải lên lại)', { i: true, center: true, sz: 20, c: '1F4E79' });
   if (note) body += P(note, { i: true, sz: 20, c: '1F4E79' });
   if (!bank._them) body += PL('TÊN ĐỀ: ', bank.title || 'Đề của giáo viên');
   if (bank.mc.length) { body += P('PHẦN I', { b: true, c: H }); for (const [i, q] of bank.mc.entries()) { body += bad(q) + PL(`Câu ${i + 1}. `, (q.en ? '[EN] ' : '') + q.q) + await imgs(q) + q.o.map((o, j) => P(`${'ABCD'[j]}. ${o}`)).join('') + PL('Đáp án: ', q._bad && q._bad.some(x => /đáp án/.test(x)) ? '?' : 'ABCD'[q.a], { c: H }) + (q.e ? PL('Lời giải: ', q.e) : ''); } }
   if (bank.tf.length) { body += P('PHẦN II', { b: true, c: H }); for (const [i, q] of bank.tf.entries()) { body += bad(q) + PL(`Câu ${i + 1}. `, (q.en ? '[EN] ' : '') + q.ctx) + await imgs(q) + q.s.map((s, j) => P(`${'abcd'[j]}) ${s[0]}`)).join('') + PL('Đáp án: ', q._bad && q._bad.some(x => /Đ\/S/.test(x)) ? '? ? ? ?' : q.s.map(s => s[1] ? 'Đ' : 'S').join(' '), { c: H }) + (q.e ? PL('Lời giải: ', q.e) : ''); } }
   if (bank.sa.length) { body += P('PHẦN III', { b: true, c: H }); for (const [i, q] of bank.sa.entries()) { body += bad(q) + PL(`Câu ${i + 1}. `, (q.en ? '[EN] ' : '') + q.q) + await imgs(q) + PL('Đáp án: ', q.a || '?', { c: H }) + (q.e ? PL('Lời giải: ', q.e) : ''); } }
   if (bank._them) body += await bank._them({ P, PL, run, pic, H }); // phần nội dung riêng (xuất câu hỏi luyện tập / kiểm tra của phần mềm)
-  body += P('HẾT', { b: true, center: true });
+  if (!bank._dauRieng) body += P('HẾT', { b: true, center: true });
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const exts = [...new Set(media.map(m => m.ext))], mime = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml' };
   const z = zipStore([
