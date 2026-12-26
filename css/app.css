@@ -577,3 +577,15 @@ table.bangma.to th,table.bangma.to td{font-size:30px;padding:8px 22px}
 @media (max-width: 760px) { #ptBD .adm-table, #ptX .adm-table { min-width: 0; width: 100%; } #ptBD .pt-bd .l { white-space: normal; } #ptX .adm-table th, #ptX .adm-table td { padding: 6px 4px; } }
 .pt-chip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; } .pt-chip b, .pt-chip small { width: 100%; }
 #ptTiep { position: fixed; left: 10px; right: 10px; bottom: 14px; z-index: 900; display: flex; gap: 8px; } #ptTiep .main { flex: 1; min-height: 52px; font-size: 17px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+/* chấm phiếu tô: thẻ, nhập tay, chọn giấy, thống kê */
+.pt-tab { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.pt-o { min-width: 44px; height: 44px; border: 2px solid #777; border-radius: 50%; background: #fff; color: #222; font: inherit; font-weight: 700; padding: 0; cursor: pointer; touch-action: manipulation; }
+.pt-o.on { background: #1b1b1b; border-color: #1b1b1b; color: #fff; }
+.pt-n1 { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 18px; } .pt-n1 > div { display: flex; align-items: center; gap: 8px; } .pt-n1 b { width: 34px; text-align: right; }
+.pt-n2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; } .pt-n2 > div { border: 1px solid #ccc; border-radius: 10px; padding: 8px 10px; } .pt-n2 span { display: flex; align-items: center; gap: 8px; margin-top: 6px; } .pt-n2 i { width: 24px; }
+.pt-n3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .pt-n3 .inp { width: 100%; box-sizing: border-box; } .pt-n3 .sai { border-color: #c62828; background: #fff3f3; }
+.pt-gh { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; } .pt-gh button { width: 170px; padding: 6px; border: 2px solid #ccc; border-radius: 10px; background: #fff; color: #222; font: inherit; font-size: .85em; cursor: pointer; } .pt-gh button.on { border-color: #2e7d32; box-shadow: 0 0 0 3px #a5d6a7; } .pt-gh img { width: 100%; aspect-ratio: 210/297; object-fit: contain; display: block; }
+.pt-so4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; } .pt-so4 > div { border: 1px solid #ddd; border-radius: 10px; padding: 8px 12px; background: #fff; color: #222; } .pt-so4 small { display: block; } .pt-so4 b { font-size: 1.3em; }
+.pt-pho { display: flex; align-items: flex-end; gap: 6px; height: 190px; max-width: 640px; border-bottom: 0; } .pt-pho div { flex: 1; text-align: center; min-width: 0; } .pt-pho i { display: block; background: #2f6db5; border-radius: 4px 4px 0 0; } .pt-pho span { font-size: .85em; } .pt-pho b { display: block; border-top: 1px solid #888; }
+#ptTKc { display: grid; gap: 10px; }
+@media (max-width: 520px) { .pt-gh button { width: calc(50% - 6px); } }
