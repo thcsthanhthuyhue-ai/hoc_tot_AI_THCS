@@ -139,3 +139,27 @@ table.sn td{padding:6px 10px}
 .chk input.num,.row input.num{width:96px;flex:0 0 auto;min-width:96px}
 #scanner .sc-dem{grid-column:1/-1}.row.nhanh{margin:4px 0 8px 28px}
 #demoBar{background:#4a148c;color:#fff;padding:8px 14px;text-align:center;font-size:14px;line-height:1.7}#demoBar button{margin-left:8px;border:1.5px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:3px 12px;font:inherit;cursor:pointer}
+
+/* ===== HỌC SINH LÀM BÀI TRÊN ĐIỆN THOẠI: phần không phải câu hỏi thu thật nhỏ, nhường chỗ cho câu hỏi (vuaKhung() trong ung-dung.js thu tiếp nếu câu dài) ===== */
+@media (max-width:760px), (pointer:coarse) and (max-height:500px){
+  #exam .panel{width:100vw;height:100vh;height:100dvh;min-height:0;border-radius:0;display:flex;flex-direction:column}
+  #exam .panel .ph{padding:2px 6px;gap:4px}#exam .panel .ph h2{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #exam .panel .ph .wbtn,#exam .panel .ph .x{width:30px;height:26px;font-size:13px;border-radius:7px}
+  #exam .exam-bar{min-height:22px;padding:1px 8px;gap:6px;flex-wrap:nowrap;font-size:10px;line-height:1.3}#exam .exam-bar .grow{font-size:10px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#exam .exam-bar .grow br{display:none}#exam #exCnt::before{content:"\00a0· "}#exam .exam-bar .t{font-size:13px}
+  #exam .exprog{height:3px}
+  #exam .exam-body{padding:4px 6px;min-height:0}
+  #exam .part-h{margin:0 0 4px;padding:2px 6px;border-left-width:3px;border-radius:4px;font-size:10px;line-height:1.3}#exam .part-h small{display:inline;font-size:9px;margin-left:5px}
+  #exam .enbadge{font-size:9px;padding:1px 6px;margin:0 0 3px;border-radius:5px}
+  #exam .qq.one{padding:6px 8px;margin:0;border-width:1px;border-radius:8px}#exam .qq .qt{margin:0 0 6px;line-height:1.4}
+  #exam .mcopts{gap:5px}#exam .mcopts button{padding:6px 8px;min-height:38px;line-height:1.35}
+  #exam .tf td{padding:4px 2px}#exam .qimg{margin:3px 0 6px}
+  #exam .vkp{gap:5px;margin:6px auto 0}#exam .vkp button{min-height:42px;font-size:19px;border-radius:9px}
+  #exam .sa{gap:6px;flex-wrap:nowrap}#exam .sa input{width:104px;min-height:38px;padding:3px;font-size:20px;letter-spacing:5px}#exam .boxes span{width:24px;height:30px;font-size:17px}
+  #exam .tf .yn button{min-height:38px}
+  #exam .lv{font-size:10px}
+  #exam .pf{padding:4px 6px;gap:5px;flex-wrap:nowrap;align-items:center;justify-content:space-between}#exam .pf .note{font-size:9px;line-height:1.2;min-width:0}
+  #exam .pf .btn{font-size:12px;padding:5px 8px;min-height:36px;border-radius:8px;white-space:nowrap}
+  #exam:not(.testmode) .pf .btn{flex:1 1 0;min-width:0;white-space:normal;font-size:11px;line-height:1.15;padding:3px 4px}
+}
+/* bảng kết quả: bấm tên cột để sắp xếp */
+.adm-table th.sx{cursor:pointer;user-select:none;-webkit-user-select:none}.adm-table th.sx:hover,.adm-table th.sx:focus-visible{filter:brightness(1.35)}.adm-table th.sx i{font-style:normal;font-size:.8em;margin-left:3px}

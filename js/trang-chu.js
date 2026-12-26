@@ -109,7 +109,7 @@ function trangChonBai(v) {
   const K = KP[HV.k], on = v === 'on', m = on ? 'p' : 'x';
   const info = on
     ? `<div class="info8 g">📝 <b>Luyện tập</b>: được <b>xem lại tài liệu, sơ đồ tư duy</b>, có đáp án và lời giải ngay sau mỗi câu. 8 dạng: nhiều lựa chọn · đúng sai · trả lời ngắn · ghép cột · điền khuyết · chọn nhiều đáp án · sắp xếp thứ tự · phân loại (kéo thả). Không tính điểm thi.</div>`
-    : `<div class="info8 r">🧪 <b>Kiểm tra</b>: làm bài <b>độc lập, không dùng tài liệu</b>; có <b>chống gian lận</b> (toàn màn hình, rời màn hình quá thời gian cho phép sẽ tự thu bài, mỗi lần một câu, không quay lại). <b>Chấm theo thang điểm 10</b>; kết quả gửi về cho giáo viên ngay khi nộp bài.</div>`;
+    : `<div class="info8 r">🧪 <b>Kiểm tra</b>: làm bài <b>độc lập, không dùng tài liệu</b>; có <b>chống gian lận</b> (toàn màn hình, rời màn hình quá thời gian cho phép sẽ tự thu bài, mỗi lần một câu, có nút câu trước, câu sau). <b>Chấm theo thang điểm 10</b>; kết quả gửi về cho giáo viên ngay khi nộp bài.</div>`;
   return veNha(on ? '📝 Luyện tập' : '🧪 Kiểm tra') + tabKhoi(v) + info + `<div class="lbgrid">
     <button class="lb all" data-${m}="CH${HV.k}"><span>🏆</span><b>${on ? 'Luyện tập' : 'Kiểm tra'} tổng hợp Lớp ${HV.k}</b><small>Trộn câu hỏi từ cả 12 bài</small></button>
     ${K.bai.map(b => `<button class="lb" data-${m}="L${HV.k}B${b.so}"><span>${b.ic}</span><b>Bài ${b.so}. ${esc(b.ten)}</b><small>${on ? 'Luyện tập có lời giải' : 'Kiểm tra bài'}</small></button>`).join('')}</div>
