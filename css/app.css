@@ -576,3 +576,4 @@ table.bangma.to th,table.bangma.to td{font-size:30px;padding:8px 22px}
 @media (max-width: 760px) { .pt-bd .r { display: none; } .pt-bd td, .pt-bd th { padding: 9px 5px; font-size: 15px; } #ptX .pf { flex-wrap: wrap; } }
 @media (max-width: 760px) { #ptBD .adm-table, #ptX .adm-table { min-width: 0; width: 100%; } #ptBD .pt-bd .l { white-space: normal; } #ptX .adm-table th, #ptX .adm-table td { padding: 6px 4px; } }
 .pt-chip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; } .pt-chip b, .pt-chip small { width: 100%; }
+#ptTiep { position: fixed; left: 10px; right: 10px; bottom: 14px; z-index: 900; display: flex; gap: 8px; } #ptTiep .main { flex: 1; min-height: 52px; font-size: 17px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }

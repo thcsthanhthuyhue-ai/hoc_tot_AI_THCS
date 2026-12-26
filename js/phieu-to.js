@@ -422,7 +422,7 @@ function chamPhieu(b) {
   rows.vang = b.hs.filter(h => !dem[h.so]); return rows;
 }
 /* CÁCH XẾP và LỌC khi xem lại, khi xuất */
-const PT_KX = { sbd: ['số báo danh', 'theo_SBD'], tg: ['thời gian quét: trước → sau', 'theo_thoi_gian'], tg2: ['thời gian quét: mới nhất trước', 'moi_nhat_truoc'], diem: ['điểm cao → thấp', 'theo_diem'], diem2: ['điểm thấp → cao', 'diem_thap_truoc'], lop: ['lớp', 'theo_lop'], ten: ['tên A → Z', 'theo_ten'] };
+const PT_KX = { sbd: ['số báo danh', 'theo_SBD'], tg: ['thời gian quét: cũ nhất trước', 'theo_thoi_gian'], tg2: ['thời gian quét: mới nhất trước', 'moi_nhat_truoc'], diem: ['điểm cao → thấp', 'theo_diem'], diem2: ['điểm thấp → cao', 'diem_thap_truoc'], lop: ['lớp', 'theo_lop'], ten: ['tên A → Z', 'theo_ten'] };
 const ptTen = n => { const p = String(n).trim().split(/\s+/); return p[p.length - 1] + ' ' + n; };
 const ptXep = (rows, kieu) => { const so = (a, b) => a.so.localeCompare(b.so), tg = r => String((r.x || {}).t || ''); return rows.slice().sort({ sbd: so, tg: (a, b) => tg(a).localeCompare(tg(b)) || so(a, b), tg2: (a, b) => tg(b).localeCompare(tg(a)) || so(a, b), diem: (a, b) => b.s10 - a.s10 || so(a, b), diem2: (a, b) => a.s10 - b.s10 || so(a, b), lop: (a, b) => String(a.lop).localeCompare(String(b.lop), 'vi', { numeric: true }) || so(a, b), ten: (a, b) => ptTen(a.name).localeCompare(ptTen(b.name), 'vi') || so(a, b) }[kieu] || so); };
 const ptGio = r => { const d = new Date((r.x || {}).t || NaN); return isNaN(d) ? '' : `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; };
@@ -776,5 +776,14 @@ async function ptVao(ma, id) {
     const giu = () => navPush('ptGiu', () => { toast('Bấm quay lại lần nữa để thoát phần mềm'); setTimeout(giu, 3000); }); giu(); }
   moPhieu(b.id); if (ma) $('#ptQ').click();
 }
+/* điện thoại giáo viên đang chấm dở (tắt máy, hết pin, thoát ra): mở phần mềm là có nút chấm tiếp, không cần quét lại mã QR */
+function ptChamTiep() {
+  const cu = $('#ptTiep'); if (cu) cu.remove(); if (!/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) || /^#(cham|phieu|scan|go)=/.test(location.hash) || !PTM.on()) return;
+  const b = PT.all()[0]; if (!b || !Object.keys(b.de).length || Date.now() - new Date(b.upd || 0) > 14 * 864e5) return;
+  const o = document.createElement('div'); o.id = 'ptTiep'; o.innerHTML = `<button class="btn main">📝 Chấm tiếp: ${esc(b.title)} (${b.bai.length} phiếu)</button><button class="btn" aria-label="Ẩn">✕</button>`; document.body.appendChild(o);
+  const [m, x] = $$('button', o); m.onclick = () => { o.remove(); ptVao(null, b.id); }; x.onclick = () => o.remove();
+}
+window.addEventListener('load', () => { let n = 0; const t = setInterval(() => { if (!document.getElementById('bootMsg') || ++n > 40) { clearInterval(t); try { ptChamTiep(); } catch (_) {} } }, 300); });
+if (document.readyState === 'complete') setTimeout(() => { if (!document.getElementById('bootMsg')) ptChamTiep(); }, 1500);
 /* mở riêng phần chấm phiếu trong một cửa sổ (dùng cho điện thoại) */
 function moPhieu(id) { if (id) PT_CUR = id; else if (!PT.get(PT_CUR) && PT.all().length) PT_CUR = PT.all()[0].id; /* mở lại bài làm gần nhất */ const cu = $('#thePhieu'); if (cu) cu.innerHTML = ''; modal('ptBox', '📝 Chấm phiếu tô Huế Smart 7991', phieuHTML()); phieuBind(); const x = $('#ptBox .ph .x'); x.onclick = () => { closeModal('ptBox'); $('#ptBox .pb').innerHTML = ''; if (cu) { cu.innerHTML = phieuHTML(); phieuBind(); } }; }
