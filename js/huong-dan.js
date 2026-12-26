@@ -97,7 +97,7 @@ const HD_PHIEU = `<h3>🖥 Việc 1. Chuẩn bị trên máy tính</h3>
 <li><b>Đang chấm mà tắt máy, hết pin</b>: mở lại phần mềm bằng đúng trình duyệt đó, bấm nút <b>📝 Chấm tiếp</b> ở cuối màn hình, không cần quét lại mã QR.</li>
 <li><b>☁ Đồng bộ</b>: quét bằng điện thoại, bấm Xong là phiếu tự lên máy chủ; máy tính mở cùng bài đó (cùng tài khoản) là thấy và xuất được. Ảnh phiếu chỉ nằm trên máy đã quét.</li>
 <li><b>📷 PDF ảnh bài đã chấm</b>: mỗi em một trang là ảnh chụp thật của phiếu, có ô xanh, đỏ, cam và điểm. Xuất trên điện thoại đã quét, vì ảnh chỉ nằm ở máy đó. Câu đúng không đánh dấu; câu sai có dấu <b>đỏ</b>; tô 2 đáp án hoặc bỏ trống có dấu <b>cam</b>.</li>
-<li><b>📤 Chia sẻ</b>: xuất file trên điện thoại xong, bấm Chia sẻ rồi chọn Zalo, Messenger, email… (nên mở phần mềm bằng Chrome).</li>
+<li><b>📤 Gửi Zalo, Messenger</b>: xuất trên điện thoại xong, bấm <b>Gửi file PDF</b> rồi chọn Zalo. Không thấy Messenger thì bấm <b>🖼 Gửi dạng ảnh</b> (mỗi lượt tối đa 10 ảnh). Trên máy tính: kéo file từ thư mục Tải xuống thả vào khung chat. Nên mở phần mềm bằng Chrome.</li>
 <li><b>Chọn lớp để xuất</b>: tất cả, cả khối, hoặc bấm vài lớp mình dạy.</li>
 <li><b>☁ Bài trên máy chủ</b> (mục ①): giáo viên cùng trường xem và tải được bài của người khác, không sửa được.</li>
 <li>Lần đầu dùng, nên quét thử 5 – 10 phiếu và so với chấm tay trước khi chấm cả khối.</li>
