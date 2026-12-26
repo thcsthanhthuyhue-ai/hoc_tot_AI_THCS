@@ -5,9 +5,9 @@ const nutQR = id => `<button class="btn warm gvTo" id="${id}" style="width:100%;
 function docQRLib() { return window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/jsQR.js'; s.onload = ok; s.onerror = () => no(new Error('không tải được bộ đọc mã QR')); document.body.appendChild(s); }); }
 /* nội dung mã QR → mở đúng chỗ; trả về false nếu không phải mã của phần mềm này */
 function moMaQR(t) {
-  let u; try { u = new URL(t); } catch (_) { return false; } const goc = p => p.replace(/index\.html$/, '').replace(/\/?$/, '/').toLowerCase();
+  let u; try { u = new URL(t); } catch (_) { return false; } const goc = p => p.replace(/(index|gv|cham)\.html$/, '').replace(/\/?$/, '/').toLowerCase();
   if (!/^https?:$/.test(u.protocol) || goc(u.pathname) !== goc(location.pathname)) return false;
-  const bai = u.searchParams.get('bai'); if (bai) { location.href = location.pathname + '?app=gv&bai=' + encodeURIComponent(bai); return true; }
+  const bai = u.searchParams.get('bai'); if (bai) { location.href = location.pathname.replace(/[^/]*$/, '') + 'gv.html?app=gv&bai=' + encodeURIComponent(bai); return true; }
   if (!/^#\w+=/.test(u.hash)) return false; history.replaceState(null, '', location.pathname + location.search + u.hash); deepLink(); return true;
 }
 /* ctx (nếu có): { loai: 'da' | 'ds', nhan(noi dung) } – quét cho đúng một ô; không có thì tự nhận loại mã */

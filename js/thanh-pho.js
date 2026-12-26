@@ -509,7 +509,7 @@ function connectHTML() {
     <li>Vào <b>github.com</b> → New repository (ví dụ <i>pdla-khtn6</i>, Public) → <b>Add file → Upload files</b> → kéo thả tất cả các file → Commit.</li>
     <li><b>Settings → Pages</b> → Source: <b>Deploy from a branch</b>, Branch: <b>main / (root)</b> → Save. Sau 1–2 phút có địa chỉ <code>https://&lt;tên&gt;.github.io/pdla-khtn6/</code>.</li>
     <li>Firebase → Authentication → <b>Settings → Authorized domains</b> → Add domain: <code>&lt;tên&gt;.github.io</code>.</li>
-    <li>Gửi link (hoặc mã QR) cho học sinh qua Facebook/Zalo. Giáo viên mở <code>…/index.html?app=gv</code> trên điện thoại → <b>Cài đặt / Thêm vào Màn hình chính</b> để có app <b>Chấm thẻ</b>.</li>
+    <li>Gửi link (hoặc mã QR) cho học sinh qua Facebook/Zalo. Giáo viên mở <code>…/gv.html</code> trên điện thoại → <b>Cài đặt / Thêm vào Màn hình chính</b> để có app <b>Chấm thẻ</b>.</li>
     <li>Sửa nội dung: mở file trên GitHub (ví dụ <code>chuong2/du-lieu.js</code>) → biểu tượng ✏️ → sửa → <b>Commit changes</b>. Sau 1–2 phút trang web tự cập nhật.</li></ol></details>
   <p class="note">apiKey của Firebase không phải mật khẩu; dữ liệu được bảo vệ bằng luật bảo mật trên máy chủ: giáo viên trường A không đọc được kết quả, danh sách tài khoản của trường B.</p>`;
 }
@@ -568,7 +568,7 @@ self.addEventListener('fetch', e => {
 `;
 }
 function manifestJSON() {
-  return JSON.stringify({ name: 'Học tốt AI THCS – Giáo viên', short_name: 'Chấm thẻ AI', start_url: './index.html?app=gv', scope: './', display: 'standalone', orientation: 'any', background_color: '#ffffff', theme_color: '#c2185b', lang: 'vi',
+  return JSON.stringify({ name: 'Học tốt AI THCS – Giáo viên', short_name: 'Chấm thẻ AI', start_url: './gv.html?app=gv', scope: './gv.html', display: 'standalone', orientation: 'any', background_color: '#ffffff', theme_color: '#c2185b', lang: 'vi',
     icons: [{ src: 'icon-quet-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: 'icon-quet-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }, null, 2);
 }
 async function githubZip(fbcfg) {
@@ -662,7 +662,7 @@ async function cPhieu(box, ctx) {
 function cTron(box) { box.innerHTML = `<div id="theTron">${tronHTML()}</div>`; tronBind(); }
 async function cLive(box, ctx) {
   if (ctx.SUP && (!CADM.sch || CADM.sch === 'ALL')) { const S = ctx.S || []; CADM.sch = ((S.find(x => /thanh thuy/.test(norm(x.name))) || S[0]) || {})._id || CADM.sch; } // quản trị tổng: bài chấm thẻ phải thuộc một trường
-  const base = pubBase(), appUrl = base ? base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'index.html?app=gv' : '';
+  const base = pubBase(), appUrl = base ? base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'gv.html' : '';
   box.innerHTML = `<div class="livehead"><div><p><b>App "Chấm thẻ" cho điện thoại giáo viên.</b> Mở link hoặc quét mã QR bằng điện thoại → <b>Cài đặt / Thêm vào Màn hình chính</b>. App đăng nhập bằng tài khoản giáo viên, quét thẻ A–B–C–D và gửi kết quả ngay lên máy chiếu (máy tính) này.</p>${appUrl ? `<input class="inp" readonly value="${esc(appUrl)}">` : '<p class="rv-no">Chưa có địa chỉ web – nhập ở thẻ 🔗 Phát đề hoặc 🛠 Kết nối.</p>'}</div>${appUrl ? `<div class="qrwrap sm">${QR.svg(appUrl, 150)}</div>` : ''}</div>
     ${ctx.SUP ? `<div class="row"><b>🏫 Trường của bài chấm thẻ:</b> ${ctx.schSel('lvSch')}<small class="note">Bài tạo ở đây thuộc trường này; giáo viên trường này thấy bài trên điện thoại.</small></div>` : ''}<fieldset class="fs"><legend>📄 Đề của giáo viên (Word / PDF) để chấm bằng thẻ</legend><p class="note">Soạn đề theo <b>mẫu 3 phần</b>: Phần I nhiều lựa chọn (A, B, C, D) · Phần II đúng sai (bối cảnh + 4 ý a, b, c, d) · Phần III trả lời ngắn (đáp án tối đa 4 kí tự: chữ số, dấu phẩy, dấu trừ). Tải đề lên → phần mềm tự định dạng lại, lưu lên máy chủ của trường và chọn sẵn đề ở mục <b>Tạo phiên mới</b> bên dưới. Đề này <b>chỉ dùng để chấm thẻ</b>, không mở cho học sinh làm trên máy.</p>
       <div class="row"><button class="btn" id="lvTpl">⬇ Tải mẫu đề Word</button><label class="btn main">⬆ Tải đề lên (Word / PDF)<input type="file" id="lvFile" accept=".docx,.pdf" hidden></label></div><div class="fb" id="lvFb"></div></fieldset><div id="lvCard"></div><fieldset class="fs"><legend>Các phiên chấm của trường</legend><div class="row"><button class="btn" id="lvR">↻ Tải lại</button></div><div id="lvList"><p class="note">⏳</p></div></fieldset>`;

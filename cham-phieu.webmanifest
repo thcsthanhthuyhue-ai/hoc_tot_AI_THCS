@@ -1,9 +1,9 @@
 {
-  "id": "./cham-phieu",
+  "id": "/hoc_tot_AI_THCS/cham-phieu",
   "name": "Chấm phiếu tô Huế Smart 7991 – AI",
   "short_name": "Chấm phiếu AI",
-  "start_url": "./index.html?app=cham",
-  "scope": "./",
+  "start_url": "./cham.html?app=cham",
+  "scope": "./cham.html",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",

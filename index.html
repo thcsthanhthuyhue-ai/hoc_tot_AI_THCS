@@ -10,13 +10,12 @@
 <link rel="manifest" href="phan-mem.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>/* chuyển từ Zalo sang Chrome: trả lại phần #… của đường link */(function(){var u=new URL(location.href),h=u.searchParams.get('_h');if(h){u.searchParams.delete('_h');u.hash=h;history.replaceState(null,'',u.href);}})();</script>
-<script>/* ?app=gv: ứng dụng riêng "Chấm thẻ" */if(/[?&]app=gv\b/.test(location.search)){document.querySelector('link[rel=manifest]').href='manifest.webmanifest';document.querySelector('link[rel=apple-touch-icon]').href='icon-quet-192.png';document.querySelector('meta[name=apple-mobile-web-app-title]').content='Chấm thẻ AI';}</script>
-<script>/* ?app=cham: ứng dụng riêng "Chấm phiếu" cho điện thoại */if(/[?&]app=cham\b/.test(location.search)){document.querySelector('link[rel=manifest]').href='cham-phieu.webmanifest';document.querySelector('link[rel=apple-touch-icon]').href='icon-cham-192.png';var am=document.querySelector('meta[name=apple-mobile-web-app-title]');if(am)am.content='Chấm phiếu';}</script>
+<script>/* giáo viên có trang riêng (gv.html, cham.html) để cài thành app riêng; link cũ ?app=gv, ?app=cham tự chuyển sang */(function(){var m=location.search.match(/[?&]app=(gv|cham)\b/),p=location.pathname.replace(/[^\/]*$/,'');if(!/^https?:$/.test(location.protocol))return;if(m)location.replace(p+m[1]+'.html'+location.search+location.hash);else if(/\/$/.test(location.pathname))history.replaceState(null,'',p+'index.html'+location.search+location.hash);})();</script>
 <link rel="icon" href="icon-192.png">
 <title>Học tốt AI THCS</title>
 <meta name="description" content="Tạo thẻ tương tác và phần mềm Học tốt AI THCS để hỗ trợ học tập nội dung Trí tuệ nhân tạo cấp THCS – Trường THCS Thanh Thủy, Thành phố Huế">
-<link rel="stylesheet" href="css/app.css?v=20261226zb">
-<link rel="stylesheet" href="css/the-ai.css?v=20261226zb">
+<link rel="stylesheet" href="css/app.css?v=20261226zc">
+<link rel="stylesheet" href="css/the-ai.css?v=20261226zc">
 </head>
 <body>
 <header class="app">
@@ -39,12 +38,12 @@
 <div id="bootMsg" style="text-align:center;padding:40px;color:#880e4f;font-weight:700">⏳ Đang tải phần mềm Thẻ tương tác AI…</div>
 
 <!-- Nạp phần mềm: thư viện → cấu hình → các chương (theo js/danh-sach-chuong.js) → giao diện -->
-<script src="js/cau-hinh.js?v=20261226zb"></script>
-<script src="js/ban-demo.js?v=20261226zb"></script>
-<script src="js/danh-sach-chuong.js?v=20261226zb"></script>
+<script src="js/cau-hinh.js?v=20261226zc"></script>
+<script src="js/ban-demo.js?v=20261226zc"></script>
+<script src="js/danh-sach-chuong.js?v=20261226zc"></script>
 <script>
 (function () {
-  var V = '?v=20261226zb'; // đổi số này khi cập nhật để máy học sinh tải bản mới
+  var V = '?v=20261226zc'; // đổi số này khi cập nhật để máy học sinh tải bản mới
   var core = ['js/ma-the.js', 'js/thu-vien.js', 'js/tim-kiem.js', 'js/huong-dan.js', 'js/tro-choi.js', 'js/hinh-ai.js', 'js/khoi.js', 'js/danh-sach-truong.js'];
   var chap = (window.DS_CHUONG || []).map(function (d) { return d + '/du-lieu.js'; });
   var app = ['js/de-giao-vien.js', 'js/lop-tuong-tac.js', 'js/ma-chuyen.js', 'js/quet-qr.js', 'js/phieu-to.js', 'js/phieu-mo-rong.js', 'js/ma-du-thi.js', 'js/thanh-pho.js', 'js/ung-dung.js', 'js/tai-khoan.js', 'js/truong-hoc.js', 'js/the-tuong-tac.js', 'js/nhieu-may.js', 'js/trang-chu.js', 'js/cai-dat.js'];

@@ -530,7 +530,7 @@ table.bangma.to th,table.bangma.to td{font-size:30px;padding:8px 22px}
 .pt-xem{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}.pt-anh{max-height:72vh;overflow:auto;border:1px solid #ddd;border-radius:8px;background:#fafafa}
 @media(max-width:760px){.pt-xem{grid-template-columns:1fr}}
 #ptCam{position:fixed;inset:0;z-index:2050;background:#111;color:#fff;display:flex;flex-direction:column}
-#ptCam .pc-top{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#5a0f63}#ptCam .pc-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ptCam .pc-top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 12px;background:#5a0f63}#ptCam .pc-top b{flex:1 1 60%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ptCam .pc-v{position:relative;flex:1;min-height:0}#ptCam video,#ptCam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #ptCam .pc-m{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-weight:700;text-shadow:0 1px 4px #000}
 #ptCam .pc-kq{padding:10px 14px;max-height:34vh;overflow:auto;background:#263238;font-size:16px;line-height:1.45}#ptCam .pc-kq.xanh{background:#0b6b3a}#ptCam .pc-kq.vang{background:#7a5a00}#ptCam .pc-kq.do{background:#a01818}

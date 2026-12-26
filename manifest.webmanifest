@@ -1,8 +1,9 @@
 {
+  "id": "/hoc_tot_AI_THCS/index.html?app=gv",
   "name": "Học tốt AI THCS (Giáo viên)",
   "short_name": "Chấm thẻ AI",
-  "start_url": "./index.html?app=gv",
-  "scope": "./",
+  "start_url": "./gv.html?app=gv",
+  "scope": "./gv.html",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",

@@ -1,9 +1,9 @@
 {
-  "id": "./phan-mem",
+  "id": "/hoc_tot_AI_THCS/phan-mem",
   "name": "Học tốt AI THCS",
   "short_name": "Học tốt AI",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",

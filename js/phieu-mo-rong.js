@@ -224,7 +224,7 @@ setTimeout(() => PT.donAnh().catch(() => {}), 8000);
 
 /* ---------- 8. ỨNG DỤNG "CHẤM PHIẾU" TRÊN ĐIỆN THOẠI (?app=cham): không cần máy tính ---------- */
 const APP_CHAM = new URLSearchParams(location.search).get('app') === 'cham';
-const ptCaiLink = () => { const b = pubBase(); return b ? b.split(/[?#]/)[0].replace(/index\.html$/, '').replace(/\/?$/, '/') + 'index.html?app=cham' : ''; };
+const ptCaiLink = () => { const b = pubBase(); return b ? b.split(/[?#]/)[0].replace(/index\.html$/, '').replace(/\/?$/, '/') + 'cham.html' : ''; };
 /* trên máy tính: mã QR để cài phần chấm lên điện thoại */
 function ptCaiHTML() { const l = ptDiDong() ? '' : ptCaiLink(); return l ? `<details class="howto"><summary>📲 Cài phần chấm phiếu lên điện thoại (chấm không cần máy tính)</summary><div class="livehead"><div><ol><li>Dùng camera điện thoại quét mã QR này, mở bằng <b>Chrome</b> (iPhone: Safari). <b style="color:#b00000">Không dùng Zalo để quét.</b></li><li>Android: mở bằng Chrome, bấm <b>📲 Cài đặt</b>. iPhone: mở bằng Safari, bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>.</li><li>Đăng nhập tài khoản giáo viên một lần. Từ đó mở ứng dụng là chọn khối, chọn bài rồi quét.</li></ol><input class="inp" readonly value="${esc(l)}" onclick="this.select()"></div><div class="qrwrap sm">${QR.svg(l, 170)}</div></div></details>` : ''; }
 let PT_KHOI = '', PT_DSBAI = false; /* PT_DSBAI: đang xem danh sách bài ngay trong app quét thẻ (?app=gv) */
