@@ -31,7 +31,7 @@ function trangChu() {
     ${nhom('gv', '👩‍🏫', 'GIÁO VIÊN', 'Đăng nhập tài khoản giáo viên', [
       O('📋', 'Kiểm tra bằng thẻ', 'Cả lớp giơ thẻ, không cần máy học sinh', 'the:kt', 'g1'), O('📱', 'Điện thoại quét thẻ', 'Mở trên 2 – 4 điện thoại để cùng quét', 'the:dt', 'g2'),
       O('🏫', 'Lớp học tương tác', 'Phiên theo lớp, theo đề của thầy cô', 'lop', 'g3'), O('🖨', 'In thẻ tương tác', 'Thẻ số 1 – 3000, theo danh sách lớp', 'the:in', 'g4'),
-      O('📝', 'Chấm phiếu tô Huế Smart 7991', 'Trộn đề nhiều mã, quét phiếu bằng điện thoại', 'pt', 'g3'), O('✏️', 'Đề của giáo viên', 'Soạn, tải đề từ Word, giao đề', 'de', 'g5'), O('📊', 'Kết quả', 'Xem điểm, xuất Excel', 'kq', 'g6')])}
+      O('📝', 'Chấm phiếu tô Huế Smart 7991', 'Quét phiếu bằng điện thoại, có điểm ngay', 'pt', 'g3'), O('🎲', 'Trộn đề', 'Nhiều mã đề, có sẵn đáp án để chấm', 'tron', 'g1'), O('✏️', 'Đề của giáo viên', 'Soạn, tải đề từ Word, giao đề', 'de', 'g5'), O('📊', 'Kết quả', 'Xem điểm, xuất Excel', 'kq', 'g6')])}
     ${nhom('qt', '🔐', 'QUẢN TRỊ', 'Hai lớp mật khẩu', [
       O('👤', 'Duyệt tài khoản', 'Giáo viên các trường', 'tk', 'q1'), O('👥', 'Danh sách học sinh', 'Nhập từ Excel', 'ds', 'q2'),
       O('⚙️', 'Cài đặt', 'Thời gian, chống gian lận, song ngữ', 'cd', 'q3'), O('❓', 'Hướng dẫn', 'Từng bước cho học sinh, giáo viên', 'hd', 'q4')])}
@@ -157,6 +157,7 @@ function ganNut() {
     if (g === 'cr') return banQuyen();
     if (g === 'lop') return openAdmin('live');
     if (g === 'pt') return openAdmin('phieu');
+    if (g === 'tron') return openAdmin('tron');
     if (g === 'de') return openAdmin('exam');
     if (g === 'kq') return openAdmin('res');
     if (g === 'tk') return openAdmin(CITY.on() ? 'acc' : 'tk');

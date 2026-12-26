@@ -22,7 +22,7 @@ const HD = {
     'Ô 🔎 phía trên bảng giúp tìm nhanh đề theo tên, môn, lớp, giáo viên.'] },
   ros: { t: 'Danh sách học sinh', b: [
     'Bấm <b>⬇ File mẫu</b> → điền các cột STT, Họ và tên, Số báo danh, Lớp, Trường, Số thẻ (mỗi học sinh một dòng).',
-    'Bấm <b>⬆ Tải danh sách lên</b> (Excel .xlsx hoặc .csv). Danh sách mới <b>thay toàn bộ</b> danh sách cũ của trường.',
+    'Bấm <b>⬆ Tải danh sách lên</b> (Excel .xlsx hoặc .csv). Danh sách mới <b>thay toàn bộ</b> danh sách cũ của trường. Chỉ cần sửa vài em thì không phải tải lại: tìm tên rồi bấm <b>✏️ Sửa</b> hoặc <b>🗑 Xoá</b>, thêm em mới bằng <b>➕ Thêm học sinh</b>.',
     'Khi làm bài, học sinh chọn trường rồi gõ vài chữ của họ tên, chọn đúng tên mình – số báo danh, lớp tự điền.',
     'Cột <b>Số thẻ</b> (không bắt buộc): số thẻ A–B–C–D của học sinh, đánh riêng cho từng khối. Để trống thì phần mềm tự cấp; khi tải danh sách mới, em nào đã có số (cùng họ tên, số báo danh) giữ nguyên số cũ, em mới nhận số kế tiếp – không phải in lại thẻ cũ. Bấm ⬇ Tải danh sách hiện có để xem / lưu số thẻ đã cấp.'] },
   live: { t: 'Lớp học tương tác – chấm bằng thẻ A–B–C–D', b: [
@@ -73,7 +73,7 @@ const HD_PHIEU = `<h3>🖥 Việc 1. Chuẩn bị trên máy tính</h3>
 <li><b>① Tạo bài</b>: gõ tên bài rồi bấm <b>💾 Tạo bài</b> (để trống thì máy tự đặt tên theo ngày giờ).</li>
 <li><b>📄 Loại giấy</b>: bấm vào hình đúng mẫu học sinh dùng: <b>Phiếu Huế Smart 7991</b> (8 câu trả lời ngắn) hoặc <b>Phiếu BÀI KIỂM TRA</b> (6 câu trả lời ngắn).</li>
 <li><b>② Lớp và danh sách</b>: bấm chọn một hoặc nhiều lớp làm bài này. Các lớp trùng số báo danh thì máy cấp số mới, bấm <b>⬇ Tải danh sách về</b> để báo cho học sinh. Hoặc bấm <b>⬇ Tải file mẫu</b>, điền họ tên, số báo danh, lớp rồi <b>⬆ Tải danh sách lên</b>.</li>
-<li><b>③ Đáp án</b>, chọn một trong ba cách:<br>– <b>✍️ Nhập bằng tay</b>: gõ mã đề, chạm A, B, C, D; chạm Đúng, Sai; phần III gõ số. Đang nhập dở đóng lại vẫn còn.<br>– Đã có đề: <b>⬇ Tải mẫu đáp án</b>, điền vào Excel (mỗi mã đề một cột) rồi <b>⬆ Tải đáp án lên</b>.<br>– Chưa trộn đề: mở <b>🎲 Trộn đề nhiều mã</b>, tải đề Word lên hoặc lấy câu từ ngân hàng, chọn số lượng đề (1 – 100), mã đề ngẫu nhiên hoặc tự khai báo, bấm <b>🎲 Trộn đề và nạp đáp án</b>, rồi tải đề Word về in. Đáp án đã nạp sẵn.</li>
+<li><b>③ Đáp án</b>, chọn một trong ba cách:<br>– <b>✍️ Nhập bằng tay</b>: gõ mã đề, chạm A, B, C, D; chạm Đúng, Sai; phần III gõ số. Đang nhập dở đóng lại vẫn còn.<br>– Đã có đề: <b>⬇ Tải mẫu đáp án</b>, điền vào Excel (mỗi mã đề một cột) rồi <b>⬆ Tải đáp án lên</b>.<br>– Chưa trộn đề: vào mục <b>🎲 Trộn đề</b> (cạnh mục chấm phiếu), tải đề Word lên hoặc lấy câu từ ngân hàng, chọn số lượng đề (1 – 100), mã đề ngẫu nhiên hoặc tự khai báo, bấm <b>🎲 Trộn đề và nạp đáp án</b>, rồi tải đề Word về in. Đáp án đã nạp sẵn.</li>
 <li><b>Khai báo điểm</b>: nhập số câu và điểm cả phần của Phần I, II, III. Phần II nhập riêng điểm cho đúng 1 ý, 2 ý, 3 ý, 4 ý. Tổng khác 10 thì phần mềm tự quy về thang 10.</li>
 <li><b>④ In phiếu</b>: phiếu in ra theo loại giấy đã chọn; ô tên trường để trống hoặc tự điền; in phiếu trống hoặc phiếu có sẵn tên và số báo danh. In giấy A4, <b>tỉ lệ 100%</b>, một mặt.</li>
 </ol><h3>✏️ Việc 2. Dặn học sinh khi tô</h3>

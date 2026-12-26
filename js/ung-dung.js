@@ -327,7 +327,7 @@ function renderChrome() {
   updVisits();
   if (CUR_TOPIC) $('#labTitle').textContent = topicName(CUR_TOPIC); else renderHome();
 }
-const APP_GV = new URLSearchParams(location.search).get('app') === 'gv';
+const APP_GV = ['gv', 'cham'].includes(new URLSearchParams(location.search).get('app'));
 function renderHome() {
   if (APP_GV) { if (!document.querySelector('#home .gvhome')) teacherApp(); return; }
   const appOK = SET.source !== 'gv', gvOK = SET.source !== 'app' && BANKS.GV;
@@ -966,7 +966,7 @@ function renderAdmin(tab) {
   const all = store.get(LS_RES, []), roster = store.get(LS_ROSTER, []), bk = BK();
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`;
   const uniq = k => [...new Set(all.map(r => r[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
-  const body = `<div class="adm-tabs"><button data-t="res">📊 Kết quả (${all.length})</button><button data-t="ros">👥 Danh sách HS (${roster.length})</button><button data-t="set">⚙️ Cài đặt thời gian &amp; đề</button><button data-t="gv">📄 Đề của giáo viên (Word/PDF)</button><button data-t="pub">🔗 Phát đề (link, QR)</button><button data-t="card">🪪 Lớp học tương tác</button><button data-t="phieu">📝 Chấm phiếu tô Huế Smart 7991</button><button data-t="srv">☁️ Lưu trữ &amp; máy chủ</button><button data-t="sec">🔑 Bảo mật</button></div>
+  const body = `<div class="adm-tabs"><button data-t="res">📊 Kết quả (${all.length})</button><button data-t="ros">👥 Danh sách HS (${roster.length})</button><button data-t="set">⚙️ Cài đặt thời gian &amp; đề</button><button data-t="gv">📄 Đề của giáo viên (Word/PDF)</button><button data-t="pub">🔗 Phát đề (link, QR)</button><button data-t="card">🪪 Lớp học tương tác</button><button data-t="phieu">📝 Chấm phiếu tô Huế Smart 7991</button><button data-t="tron">🎲 Trộn đề</button><button data-t="srv">☁️ Lưu trữ &amp; máy chủ</button><button data-t="sec">🔑 Bảo mật</button></div>
   <div class="adm-sec" id="adm-res">
     <div class="row"><select class="sel" id="aTopic">${opt('ALL', 'Tất cả chủ đề', ADM.topic)}${ALLT().map(t => opt(t.id, t.name.vi, ADM.topic)).join('')}${opt('GV', 'Đề của giáo viên', ADM.topic)}${opt('CARD', 'Chấm bằng thẻ ABCD', ADM.topic)}</select>
       <select class="sel" id="aMode">${opt('ALL', 'Mọi chế độ', ADM.mode)}${opt('test', 'Kiểm tra', ADM.mode)}${opt('practice', 'Luyện tập', ADM.mode)}${opt('card', 'Chấm thẻ ABCD', ADM.mode)}</select>
@@ -978,7 +978,7 @@ function renderAdmin(tab) {
     <div id="aThe"></div><div id="aStat" class="note"></div><div class="adm-wrap"><table class="adm-table" id="aTbl"></table></div></div>
   <div class="adm-sec" id="adm-ros"><p>Cột: <b>STT, Họ và tên, Số báo danh, Lớp, Trường</b>. Tải file mẫu → điền → tải lên (.xlsx hoặc .csv). Danh sách được dùng để học sinh gõ vài chữ của họ tên và chọn tên mình.</p>
     <div class="row"><button class="btn" id="rTpl">⬇ Tải file mẫu (Excel)</button><label class="btn main">⬆ Tải danh sách lên<input type="file" id="rFile" accept=".xlsx,.csv" hidden></label><button class="btn" id="rExp">⬇ Tình trạng làm bài</button><button class="btn ghost" id="rClr">Xoá danh sách</button><button class="btn warm" id="rMdt">🔑 Mã làm bài theo lớp</button></div>
-    <div class="fb" id="rFb"></div><div class="adm-wrap"><table class="adm-table" id="rTbl"></table></div></div>
+    <div class="fb" id="rFb"></div><div id="rTbl"></div></div>
   <div class="adm-sec" id="adm-set">
     <datalist id="mins"><option value="15"><option value="20"><option value="30"><option value="40"><option value="45"><option value="60"><option value="90"></datalist>
     <div class="form-grid">
@@ -998,6 +998,7 @@ function renderAdmin(tab) {
   <div class="adm-sec" id="adm-pub">${pubAdminHTML()}</div>
   <div class="adm-sec" id="adm-card">${cardAdminHTML()}</div>
   <div class="adm-sec" id="adm-phieu"><div id="thePhieu">${phieuHTML()}</div></div>
+  <div class="adm-sec" id="adm-tron"><div id="theTron">${tronHTML()}</div></div>
   <div class="adm-sec" id="adm-srv">
     <p><b>Nơi lưu kết quả</b>. Nếu chỉ lưu "trên máy này", kết quả của học sinh nằm trên chính thiết bị học sinh làm bài. Muốn gom kết quả từ nhiều thiết bị, hãy dùng Google Sheets hoặc Firebase.</p>
     <div class="row"><label class="chk"><input type="radio" name="bk" value="local" ${bk.backend === 'local' ? 'checked' : ''}> Chỉ máy này</label><label class="chk"><input type="radio" name="bk" value="sheets" ${bk.backend === 'sheets' ? 'checked' : ''}> Google Sheets</label><label class="chk"><input type="radio" name="bk" value="firebase" ${bk.backend === 'firebase' ? 'checked' : ''}> Firebase – chế độ thành phố</label></div>
@@ -1060,14 +1061,14 @@ function renderAdmin(tab) {
   /* --- danh sách --- */
   const drawRos = () => {
     const r = store.get(LS_ROSTER, []), res = store.get(LS_RES, []);
-    $('#rTbl').innerHTML = `<thead><tr><th>STT</th><th>Họ và tên</th><th>SBD</th><th>Lớp</th><th>Trường</th><th>Số thẻ</th><th>Số bài đã nộp</th></tr></thead><tbody>` + soTheDS(r).map((s, i) => { const n = res.filter(x => norm(x.sbd) === norm(s.sbd) && norm(x.name) === norm(s.name)).length; return `<tr><td>${esc(s.stt || i + 1)}</td><td class="l">${esc(s.name)}</td><td>${esc(s.sbd)}</td><td>${esc(s.lop)}</td><td>${esc(s.truong)}</td><td>${s.the ? 'K' + esc(khoiOf(s.lop)) + '·' + s.the : ''}</td><td>${n ? '✔ ' + n : '<span class="rv-no">chưa</span>'}</td></tr>`; }).join('') + '</tbody>';
+    hsBang($('#rTbl'), () => store.get(LS_ROSTER, []), async (fn, moTa) => { try { if (!await canMK(moTa)) return false; const B = ganSoThe(fn(soTheDS(store.get(LS_ROSTER, [])).slice())); store.set(LS_ROSTER, B); if (NET.kind() !== 'local') await NET.setShared('roster', B); return true; } catch (e) { toast('✘ ' + e.message); return false; } }, ['Số bài đã nộp', s => { const n = res.filter(x => norm(x.sbd) === norm(s.sbd) && norm(x.name) === norm(s.name)).length; return n ? '✔ ' + n : '<span class="rv-no">chưa</span>'; }]);
   };
   drawRos();
   $('#rTpl').onclick = () => download(buildXlsx({ name: 'DanhSach', head: ['STT', 'Họ và tên', 'Số báo danh', 'Lớp', 'Trường', 'Số thẻ'], widths: [6, 28, 14, 8, 26, 9], rows: [[1, 'Nguyễn Văn An', '6A01', '6/1', 'THCS Thanh Thủy', ''], [2, 'Trần Thị Bình', '6A02', '6/1', 'THCS Thanh Thủy', '']] }), 'Mau_DanhSach_HocSinh.xlsx');
   $('#rFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
-      const rows = /\.csv$/i.test(f.name) ? parseCSV(await f.text()) : await readXlsx(await f.arrayBuffer());
+      const rows = ghepHoTen(/\.csv$/i.test(f.name) ? parseCSV(await f.text()) : await readXlsx(await f.arrayBuffer()));
       const hi = rows.findIndex(r => r.some(c => /ho va ten|ho ten/.test(norm(c)))); if (hi < 0) throw new Error('Không thấy dòng tiêu đề có cột "Họ và tên"');
       const H = rows[hi].map(norm), col = re => H.findIndex(h => re.test(h));
       const ci = { stt: col(/^stt|so thu tu/), name: col(/ho va ten|ho ten/), sbd: col(/bao danh|sbd/), lop: col(/^lop/), truong: col(/truong/), the: col(/^so the|^the$|ma the/) };
@@ -1135,7 +1136,7 @@ function renderAdmin(tab) {
   };
   $('#wCur').onclick = async () => { if (!BANKS.GV) return toast('Chưa có đề của giáo viên'); download(await bankToDocx(BANKS.GV), 'De_giao_vien_chuan.docx'); };
   $('#wDel').onclick = async () => { if (!BANKS.GV) return toast('Chưa có đề của giáo viên'); if (await requireSuper('Xoá đề của giáo viên khỏi máy này.')) { localStorage.removeItem(LS_GV); delete BANKS.GV; drawGV(); toast('✔ Đã xoá đề của giáo viên'); } };
-  pubAdminBind(); cardAdminBind(); phieuBind();
+  pubAdminBind(); cardAdminBind(); phieuBind(); tronBind();
   /* --- máy chủ --- */
   const readBK = () => ({ backend: ($('input[name=bk]:checked') || {}).value || 'local', sheetUrl: $('#gUrl').value.trim(), fb: { apiKey: $('#cxKey').value.trim(), projectId: $('#cxPid').value.trim(), super: $('#cxSup').value.trim().toLowerCase() } });
   const showFs = () => { const v = readBK().backend; $('#fsSheets').hidden = v !== 'sheets'; $('#fsFb').hidden = v !== 'firebase'; };

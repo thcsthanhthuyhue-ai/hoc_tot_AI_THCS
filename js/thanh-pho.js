@@ -92,8 +92,18 @@ function forceChangePw(title) {
   });
 }
 /* xác nhận lại bằng mật khẩu của chính tài khoản trước thao tác thay đổi */
+/* gửi email có liên kết đặt lại mật khẩu */
+async function guiEmailMK() { const em = CITY.U && CITY.U.email; if (!em) return toast('Chưa đăng nhập'); try { await CITY.sendReset(em); toast('📧 Đã gửi liên kết đổi mật khẩu tới ' + em + '. Hãy mở hộp thư (xem cả mục Thư rác), đặt mật khẩu mới rồi quay lại đây.'); } catch (e) { toast('✘ ' + e.message); } }
+/* MỌI NÚT SỬA, XOÁ đều qua đây: nhập đúng mật khẩu mới làm được; nhập một lần dùng trong 5 phút trên máy này */
+let MK_LUC = 0;
+async function canMK(moTa) {
+  if (Date.now() - MK_LUC < 3e5) return true;
+  if (!CITY.on()) { if (!await requireSuper(moTa)) return false; }
+  else { if (!CITY.U && !CITY.load() && !await cityLogin()) return false; if (!await cityReauth(moTa)) return false; }
+  MK_LUC = Date.now(); return true;
+}
 async function cityReauth(what) {
-  const pw = await askPassword('🛡 Xác nhận thay đổi', `${what}<br>Nhập <b>mật khẩu tài khoản</b> của thầy/cô để xác nhận:`);
+  const pw = await askPassword('🛡 Xác nhận thay đổi', `${what}<br>Nhập <b>mật khẩu tài khoản</b> của thầy/cô để xác nhận: <button type="button" class="btn sm ghost" onclick="guiEmailMK()">Quên mật khẩu? Gửi email</button>`);
   if (pw === null) return false;
   try { await CITY.signIn(CITY.U.email, pw); return true; } catch (e) { toast('✘ ' + e.message + ' – chưa thay đổi gì'); return false; }
 }
@@ -103,7 +113,7 @@ const SUBJECTS = ['Trí tuệ nhân tạo', 'Khoa học tự nhiên', 'Toán', '
 const EN_POINTS = [1, 1.5, 2, 2.5, 3, 4, 5];
 /* đọc bảng Excel/CSV theo tên cột (không phân biệt dấu) */
 async function readTable(f, spec, need) {
-  const rows = /\.csv$/i.test(f.name) ? parseCSV(await f.text()) : await readXlsx(await f.arrayBuffer());
+  const rows = ghepHoTen(/\.csv$/i.test(f.name) ? parseCSV(await f.text()) : await readXlsx(await f.arrayBuffer()));
   const key = Object.keys(spec)[0], hi = rows.findIndex(r => r.some(c => spec[need[0]].test(norm(c))));
   if (hi < 0) throw new Error('Không thấy dòng tiêu đề của bảng (cần các cột: ' + need.join(', ') + ').');
   const H = rows[hi].map(norm), ci = {}; Object.keys(spec).forEach(k => ci[k] = H.findIndex(h => spec[k].test(h)));
@@ -128,7 +138,7 @@ async function openCityAdmin(tab) {
 function renderCityAdmin(tab) {
   CADM.tab = tab; const SUP = CITY.isSuper(), P = CITY.PROF || {}, S = (CITY._c.schools && CITY._c.schools.v) || [];
   const adm = SUP || P.role === 'school_admin';
-  const tabs = [['res', '📊 Kết quả'], ['exam', '📚 Đề của trường'], ['ros', '👥 Học sinh'], ['live', '🪪 Lớp học tương tác'], ['phieu', '📝 Chấm phiếu tô Huế Smart 7991'], ['pub', '🔗 Phát đề (link, QR)']]
+  const tabs = [['res', '📊 Kết quả'], ['exam', '📚 Đề của trường'], ['ros', '👥 Học sinh'], ['live', '🪪 Lớp học tương tác'], ['phieu', '📝 Chấm phiếu tô Huế Smart 7991'], ['tron', '🎲 Trộn đề'], ['pub', '🔗 Phát đề (link, QR)']]
     .concat(adm ? [['acc', '✅ Tài khoản giáo viên']] : []).concat(SUP ? [['sch', '🏫 Trường & danh sách GV'], ['set', '⚙️ Cài đặt chung'], ['srv', '🛠 Kết nối & GitHub']] : []).concat([['me', '🔑 Tài khoản của tôi']]);
   const schSel = (id, all) => SUP ? `<select class="sel" id="${id}">${all ? `<option value="ALL">Tất cả trường (${S.length})</option>` : ''}${S.map(s => `<option value="${esc(s._id)}" ${CADM.sch === s._id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : `<b>${esc(CITY.schoolName(P.school, S))}</b>`;
   const who = SUP ? 'Quản trị tổng' : `${esc(P.name || '')} · ${esc(CITY.schoolName(P.school, S))}${P.role === 'school_admin' ? ' · Quản trị trường' : ''}`;
@@ -137,7 +147,7 @@ function renderCityAdmin(tab) {
   $$('#admin .adm-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === tab); b.onclick = () => { if (b.dataset.t !== tab) CADM.hist.push(tab); renderCityAdmin(b.dataset.t); }; });
   $('#admin')._back = () => { if (tab === 'live' && typeof theBack === 'function' && theBack()) return true; const t = CADM.hist.pop(); if (!t) return false; renderCityAdmin(t); return true; }; // ◀: về thẻ trước
   $('#cadmHelp').innerHTML = huongDan(tab);
-  const box = $('#cadm'); const F = { res: cRes, exam: cExam, ros: cRos, live: cLive, phieu: cPhieu, pub: cPub, acc: cAcc, sch: cSch, set: cSet, srv: cSrv, me: cMe }[tab];
+  const box = $('#cadm'); const F = { res: cRes, exam: cExam, ros: cRos, live: cLive, phieu: cPhieu, tron: cTron, pub: cPub, acc: cAcc, sch: cSch, set: cSet, srv: cSrv, me: cMe }[tab];
   F(box, { SUP, P, S, schSel });
 }
 /* ---------- 📊 KẾT QUẢ (chỉ của trường mình) ---------- */
@@ -263,10 +273,12 @@ async function cRos(box, ctx) {
   const { SUP, P, S, schSel } = ctx; if (SUP && (!CADM.sch || CADM.sch === 'ALL')) CADM.sch = S[0] ? S[0]._id : null;
   const sid = SUP ? CADM.sch : P.school; if (!sid) { box.innerHTML = '<p class="note">Chưa có danh sách trường.</p>'; return; }
   box.innerHTML = `<div class="row">Trường: ${SUP ? schSel('coSch') : schSel()}</div><p>Danh sách học sinh để học sinh <b>chọn trường → gõ họ và tên đệm → chọn đúng tên</b> (hiện kèm số báo danh và lớp). Cột: <b>STT, Họ và tên, Số báo danh, Lớp, Số thẻ</b> (cột Số thẻ có thể để trống – phần mềm tự cấp số theo khối và giữ cố định cho lần tải sau).</p>
-    <div class="row"><button class="btn" id="coTpl">⬇ File mẫu</button><label class="btn main">⬆ Tải danh sách lên (thay toàn bộ)<input type="file" id="coFile" accept=".xlsx,.csv" hidden></label><button class="btn" id="coExp">⬇ Tải danh sách hiện có</button><button class="btn warm" id="coMdt">🔑 Mã làm bài theo lớp</button></div><div class="fb" id="coFb"></div><div class="adm-wrap"><table class="adm-table" id="coT"></table></div>`;
+    <div class="row"><button class="btn" id="coTpl">⬇ File mẫu</button><label class="btn main">⬆ Tải danh sách lên (thay toàn bộ)<input type="file" id="coFile" accept=".xlsx,.csv" hidden></label><button class="btn" id="coExp">⬇ Tải danh sách hiện có</button><button class="btn warm" id="coMdt">🔑 Mã làm bài theo lớp</button></div><div class="fb" id="coFb"></div><div id="coT"></div>`;
   if (SUP) $('#coSch').onchange = e => { CADM.sch = e.target.value; cRos(box, ctx); };
   CITY.clear('roster_' + sid); let L = [];
-  const draw = () => { $('#coT').innerHTML = `<thead><tr><th>STT</th><th>Họ và tên</th><th>SBD</th><th>Lớp</th><th>Số thẻ</th></tr></thead><tbody>${soTheDS(L).slice(0, 500).map((s, i) => `<tr><td>${i + 1}</td><td class="l">${esc(s.name)}</td><td>${esc(s.sbd)}</td><td>${esc(s.lop)}</td><td>${s.the ? 'K' + esc(khoiOf(s.lop)) + '·' + s.the : ''}</td></tr>`).join('')}</tbody>`; feedback($('#coFb'), 'info', `${L.length} học sinh · ${[...new Set(L.map(s => s.lop))].length} lớp` + (L.length > 500 ? ' (hiển thị 500 em đầu)' : '')); };
+  /* mỗi lần sửa: lấy danh sách mới nhất, sửa đúng một em rồi ghi lại; phải có mật khẩu giáo viên */
+  const luu1 = async (fn, moTa) => { try { if (!await canMK(moTa)) return false; CITY.clear('roster_' + sid); const B = ganSoThe(fn(soTheDS((await CITY.roster(sid)).slice()).slice()), L); await CITY.set('roster/' + sid, { school: sid, json: JSON.stringify(B), count: B.length, updatedAt: new Date().toISOString(), by: CITY.U.email }); CITY.clear('roster_' + sid); L = B; tom(); return true; } catch (e) { toast('✘ ' + e.message); return false; } };
+  const tom = () => feedback($('#coFb'), 'info', `${L.length} học sinh · ${[...new Set(L.map(s => s.lop))].length} lớp`), draw = () => { hsBang($('#coT'), () => L, luu1); tom(); };
   try { L = await CITY.roster(sid); draw(); } catch (e) { feedback($('#coFb'), 'bad', '✘ ' + esc(e.message)); }
   $('#coTpl').onclick = () => download(buildXlsx({ name: 'DanhSach', head: ['STT', 'Họ và tên', 'Số báo danh', 'Lớp', 'Số thẻ'], widths: [6, 28, 14, 8, 9], rows: [[1, 'Nguyễn Văn An', '6A01', '6/1', ''], [2, 'Trần Thị Bình', '6A02', '6/1', '']] }), 'Mau_DanhSach_HocSinh.xlsx');
   $('#coExp').onclick = () => download(buildXlsx({ name: 'DanhSach', title: 'DANH SÁCH HỌC SINH – ' + CITY.schoolName(sid, S).toUpperCase(), head: ['STT', 'Họ và tên', 'Số báo danh', 'Lớp', 'Số thẻ'], widths: [6, 28, 14, 8, 9], rows: soTheDS(L).map((s, i) => [i + 1, s.name, s.sbd, s.lop, s.the || '']) }), 'DanhSach_' + slugId(CITY.schoolName(sid, S)) + '.xlsx');
@@ -372,9 +384,10 @@ function cSrv(box) { box.innerHTML = connectHTML(); connectBind(); }
 /* ---------- 🔑 TÀI KHOẢN CỦA TÔI ---------- */
 function cMe(box, { P, S }) {
   box.innerHTML = `<p>📧 <b>${esc(CITY.U.email)}</b><br>👤 ${esc(P.name || 'Quản trị tổng')} · ${esc(CITY.schoolName(P.school, S))} · ${CITY.isSuper() ? 'Quản trị tổng' : P.role === 'school_admin' ? 'Quản trị trường' : 'Giáo viên'}</p>
-    <div class="row"><button class="btn" id="meP">🔑 Đổi mật khẩu</button><button class="btn ghost" id="meO">🚪 Đăng xuất</button></div>`;
+    <div class="row"><button class="btn" id="meP">🔑 Đổi mật khẩu</button><button class="btn" id="meE">📧 Đổi mật khẩu qua email</button><button class="btn ghost" id="meO">🚪 Đăng xuất</button></div>`;
   $('#meP').onclick = () => forceChangePw('🔑 Đổi mật khẩu');
-  $('#meO').onclick = () => { CITY.logout(); closeModal('admin'); toast('Đã đăng xuất'); };
+  $('#meE').onclick = guiEmailMK;
+  $('#meO').onclick = () => { MK_LUC = 0; CITY.logout(); closeModal('admin'); toast('Đã đăng xuất'); };
 }
 
 /* ================== KẾT NỐI FIREBASE, LUẬT BẢO MẬT, GÓI GITHUB (PWA) ================== */
@@ -644,6 +657,8 @@ async function cPhieu(box, ctx) {
   try { await cardRosterFor({ school: ctx.SUP ? CADM.sch : CITY.school() }); } catch (_) {}
   const o = $('#thePhieu', box); if (!o || CADM.tab !== 'phieu') return; o.innerHTML = phieuHTML(); phieuBind();
 }
+/* ---------- 🎲 TRỘN ĐỀ: mục riêng, ngang hàng với Chấm phiếu tô ---------- */
+function cTron(box) { box.innerHTML = `<div id="theTron">${tronHTML()}</div>`; tronBind(); }
 async function cLive(box, ctx) {
   if (ctx.SUP && (!CADM.sch || CADM.sch === 'ALL')) { const S = ctx.S || []; CADM.sch = ((S.find(x => /thanh thuy/.test(norm(x.name))) || S[0]) || {})._id || CADM.sch; } // quản trị tổng: bài chấm thẻ phải thuộc một trường
   const base = pubBase(), appUrl = base ? base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'index.html?app=gv' : '';
@@ -742,6 +757,7 @@ function liveProjector(s, mo = {}) {
 let BIP = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); BIP = e; const b = document.getElementById('gvInst'); if (b) b.hidden = false; });
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 async function teacherApp() {
+  if (APP_CHAM) return chamApp();
   document.body.classList.add('gvapp'); const H = $('#home'); $('#labView').hidden = true; H.hidden = false;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const inst = isStandalone() ? '' : `<div class="card instbox"><b>📲 Cài app "Chấm thẻ AI" lên điện thoại</b><p>${ios ? 'Trên iPhone/iPad: mở trang này bằng <b>Safari</b> → bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào MH chính</b>.' : 'Trên Android: bấm nút bên dưới, hoặc menu <b>⋮</b> của Chrome → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.'}</p><button class="btn main" id="gvInst" ${BIP ? '' : 'hidden'}>📲 Cài đặt ngay</button></div>`;
@@ -761,7 +777,7 @@ async function teacherApp() {
   if (!CITY.U || sessionStorage.getItem('HTAI_city_ok') !== CITY.U.uid) { body.innerHTML = `<p>Đăng nhập bằng tài khoản giáo viên để nhận các phiên chấm của trường.</p><button class="btn main" id="gvIn">🔐 Đăng nhập</button>`; $('#gvIn').onclick = async () => { if (await cityLogin()) teacherApp(); }; return; }
   await CITY.schools().catch(() => []);
   body.innerHTML = `<p class="note">👤 ${esc((CITY.PROF && CITY.PROF.name) || CITY.U.email)} · ${CITY.isSuper() ? 'Quản trị tổng – bài của mọi trường' : esc(CITY.schoolName(CITY.school()))} <button class="btn ghost sm" id="gvOut">Đăng xuất</button></p><div class="row"><button class="btn" id="gvRf">↻ Làm mới</button><button class="btn main" id="gvNew">➕ Tạo phiên chấm thẻ</button></div><input class="inp" id="gvTim" placeholder="🔎 Nhập tên bài giáo viên đã đặt trên máy tính…" style="margin:8px 0"><div id="gvList"><p class="note">⏳</p></div>`;
-  $('#gvOut').onclick = () => { CITY.logout(); teacherApp(); };
+  $('#gvOut').onclick = () => { MK_LUC = 0; CITY.logout(); teacherApp(); };
   $('#gvRf').onclick = () => teacherApp();
   $('#gvNew').onclick = () => openCityAdmin('live'); $('#gvPT').hidden = false; $('#gvPhieu').onclick = () => moPhieu();
   let L = []; try { L = await LIVE.list(); } catch (e) { $('#gvList').innerHTML = `<p class="rv-no">✘ ${esc(e.message)}</p>`; return; }

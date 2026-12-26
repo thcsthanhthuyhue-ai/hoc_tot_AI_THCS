@@ -199,6 +199,26 @@ function ganSoThe(list, old) {
   out.dup = dup; return out;
 }
 const soTheDS = R => R.length && R.every(r => soTheHL(r.the)) ? R : ganSoThe(R);
+/* ---------- SỬA, XOÁ, THÊM TỪNG HỌC SINH trong danh sách ---------- */
+const hsKhoa = r => norm(r.name) + '|' + norm(r.sbd || '') + '|' + norm(r.lop || '');
+/* o: chỗ vẽ; L(): danh sách hiện tại; luu(list, câu mô tả): ghi lại, trả về true nếu xong; cot: thêm cột riêng */
+function hsBang(o, L, luu, cot) {
+  const T = o._loc = o._loc || { q: '', lop: '' };
+  const ve = () => {
+    const A = soTheDS(L()), lops = [...new Set(A.map(r => r.lop).filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), 'vi', { numeric: true })); if (T.lop && !lops.includes(T.lop)) T.lop = '';
+    const q = norm(T.q), X = A.map((r, i) => [r, i]).filter(([r]) => (!T.lop || r.lop === T.lop) && (!q || norm(r.name + ' ' + r.sbd).includes(q))), N = X.slice(0, 500);
+    o.innerHTML = `<div class="row"><input class="inp" data-h="q" placeholder="🔎 Tìm tên hoặc số báo danh" value="${esc(T.q)}" style="max-width:300px"><select class="sel" data-h="lop"><option value="">Mọi lớp</option>${lops.map(l => `<option value="${esc(l)}" ${l === T.lop ? 'selected' : ''}>Lớp ${esc(l)}</option>`).join('')}</select><button class="btn" data-h="them">➕ Thêm học sinh</button></div><p class="note">${X.length} học sinh${X.length > 500 ? ' (hiện 500 em đầu, hãy tìm theo tên hoặc chọn lớp)' : ''}</p>
+      <div class="adm-wrap"><table class="adm-table" style="min-width:0"><thead><tr><th>STT</th><th>Họ và tên</th><th>SBD</th><th>Lớp</th><th>Số thẻ</th>${cot ? `<th>${cot[0]}</th>` : ''}<th></th></tr></thead><tbody>${N.map(([r, i]) => `<tr><td>${i + 1}</td><td class="l">${esc(r.name)}</td><td>${esc(r.sbd)}</td><td>${esc(r.lop)}</td><td>${r.the ? 'K' + esc(khoiOf(r.lop)) + '·' + r.the : ''}</td>${cot ? `<td>${cot[1](r)}</td>` : ''}<td class="nowrap"><button class="btn sm" data-hs="${i}">✏️ Sửa</button> <button class="btn sm ghost" data-hx="${i}">🗑 Xoá</button></td></tr>`).join('')}</tbody></table></div>`;
+    const q1 = $('[data-h="q"]', o); q1.oninput = () => { T.q = q1.value; clearTimeout(o._h); o._h = setTimeout(() => { ve(); const n = $('[data-h="q"]', o); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+    $('[data-h="lop"]', o).onchange = e => { T.lop = e.target.value; ve(); };
+    const form = (r, i) => { modal('hsS', r ? '✏️ Sửa học sinh' : '➕ Thêm học sinh', `<div class="form-grid"><label>Họ và tên<input id="hsS1" value="${esc(r ? r.name : '')}"></label><label>Số báo danh<input id="hsS2" value="${esc(r ? r.sbd : '')}"></label><label>Lớp<input id="hsS3" list="hsS3L" value="${esc(r ? r.lop : T.lop)}"><datalist id="hsS3L">${lops.map(l => `<option value="${esc(l)}">`).join('')}</datalist></label></div>`, '<button class="btn ghost" id="hsS0">Đóng</button><button class="btn main" id="hsS9">💾 Lưu</button>', true);
+      $('#hsS0').onclick = () => closeModal('hsS'); $('#hsS9').onclick = async () => { const m = { name: $('#hsS1').value.trim().replace(/\s+/g, ' '), sbd: $('#hsS2').value.trim(), lop: $('#hsS3').value.trim() }; if (!m.name) return toast('Hãy nhập họ và tên'); if (!m.lop) return toast('Hãy nhập lớp');
+        const kh = hsKhoa(m); if (soTheDS(L()).some((x, k) => k !== i && hsKhoa(x) === kh)) return toast('Đã có em trùng họ tên, số báo danh và lớp này');
+        const ok = await luu(B => { if (!r) { B.push(Object.assign({ the: '', truong: (B[0] || {}).truong || '' }, m)); return B; } const k = B.findIndex(x => hsKhoa(x) === hsKhoa(r)); if (k < 0) throw new Error('Danh sách vừa được máy khác thay đổi, hãy mở lại'); const doiKhoi = khoiOf(B[k].lop) !== khoiOf(m.lop); B[k] = Object.assign({}, B[k], m, doiKhoi ? { the: '' } : {}); return B; }, r ? `Sửa học sinh <b>${esc(r.name)}</b>.` : `Thêm học sinh <b>${esc(m.name)}</b>.`); if (ok) { closeModal('hsS'); ve(); toast('✔ Đã lưu'); } }; };
+    $('[data-h="them"]', o).onclick = () => form(null, -1); $$('[data-hs]', o).forEach(n => n.onclick = () => form(A[+n.dataset.hs], +n.dataset.hs));
+    $$('[data-hx]', o).forEach(n => n.onclick = async () => { const r = A[+n.dataset.hx]; if (!await confirmBox('Xoá dòng này?', `Xoá <b>${esc(r.name)}</b>${r.sbd ? ' · SBD ' + esc(r.sbd) : ''}${r.lop ? ' · lớp ' + esc(r.lop) : ''} khỏi danh sách. Kết quả đã nộp, phiếu đã chấm không bị ảnh hưởng.`, '🗑 Xoá')) return; if (await luu(B => { const k = B.findIndex(x => hsKhoa(x) === hsKhoa(r)); if (k < 0) throw new Error('Danh sách vừa được máy khác thay đổi, hãy mở lại'); B.splice(k, 1); return B; }, `Xoá <b>${esc(r.name)}</b> khỏi danh sách học sinh.`)) { ve(); toast('✔ Đã xoá'); } });
+  }; ve();
+}
 function soThe(R) {
   const A = R.length && R.every(r => soTheHL(r.the)) ? R : ganSoThe(R);
   return A.map(r => Object.assign({}, r, { id: soTheHL(r.the), khoi: khoiOf(r.lop) })).filter(r => r.id);
@@ -807,7 +827,7 @@ function theLopHTML() {
 }
 /* đọc file danh sách lớp → [{ stt, name, sbd }] + lớp, trường trong file */
 async function docDSLop(f) {
-  const rows = /\.csv$/i.test(f.name) ? parseCSV(await f.text()) : await readXlsx(await f.arrayBuffer());
+  const rows = ghepHoTen(/\.csv$/i.test(f.name) ? parseCSV(await f.text()) : await readXlsx(await f.arrayBuffer()));
   const hi = rows.findIndex(r => r.some(c => /ho va ten|ho ten/.test(norm(c)))); if (hi < 0) throw new Error('Không thấy dòng tiêu đề có cột "Họ và tên" – hãy dùng file mẫu');
   const H = rows[hi].map(norm), col = re => H.findIndex(h => re.test(h));
   const ci = { stt: col(/^stt|so thu tu/), name: col(/ho va ten|ho ten/), sbd: col(/bao danh|^sbd/), lop: col(/^lop/), truong: col(/truong/) };
