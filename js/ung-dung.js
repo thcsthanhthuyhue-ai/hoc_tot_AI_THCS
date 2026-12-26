@@ -219,7 +219,7 @@ const NET = {
       await NET.fs(`${NET.fsBase()}/results?documentId=${rec.id}`, { method: 'POST', body: JSON.stringify({ fields: { app: { stringValue: 'ai' }, json: { stringValue: JSON.stringify(rec) }, topic: { stringValue: rec.topic }, mode: { stringValue: rec.mode }, score: { doubleValue: rec.score }, submitAt: { timestampValue: rec.submitAt }, school: { stringValue: rec.schoolId || 'TSTD' }, examSchool: { stringValue: rec.examSchool || 'APP' }, examOwner: { stringValue: rec.examOwner || '' } } }) }, tok);
       if (!rec.khongTinh) await NET.fs(`${NET.fsBase()}/board?documentId=${rec.id}`, { method: 'POST', body: JSON.stringify({ fields: { topic: { stringValue: rec.topic }, mode: { stringValue: rec.mode }, key: { stringValue: rec.key || '' }, score: { doubleValue: rec.score }, dur: { integerValue: String(rec.dur) }, lop: { stringValue: rec.lop }, truong: { stringValue: rec.truong } } }) }, tok).catch(() => {});
       return 'sent';
-    } catch (e) { const q = store.get('HTAI_THCS_outbox', []); q.push(rec); store.set('HTAI_THCS_outbox', q); return 'fail'; }
+    } catch (e) { if (/ALREADY_EXISTS/.test(e.message)) return 'sent'; const q = store.get('HTAI_THCS_outbox', []); q.push(rec); store.set('HTAI_THCS_outbox', q); return 'fail'; }
   },
   async board(topic, mode) { // danh sách điểm (không có họ tên) để tính vị thứ
     const k = NET.kind();

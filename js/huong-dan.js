@@ -91,9 +91,12 @@ const HD_PHIEU = `<h3>🖥 Việc 1. Chuẩn bị trên máy tính</h3>
 </ol><h3>⚠️ Các cảnh báo</h3>
 <table class="kt"><tr><th>Máy báo</th><th>Cách xử lí</th></tr><tr><td>Trùng số báo danh</td><td>Xem ảnh từng phiếu, sửa lại số của em tô nhầm</td></tr><tr><td>Số báo danh không có trong danh sách</td><td>Sửa số, hoặc bổ sung em đó vào danh sách</td></tr><tr><td>Sai mã đề</td><td>Bấm mã đề đúng ngay dưới camera, hoặc 👁 Xem, sửa → Sửa nhanh mã đề; điểm tính lại ngay</td></tr><tr><td>Bỏ trống, tô 2 đáp án</td><td>Câu đó không có điểm; mở ảnh kiểm tra khi cần</td></tr><tr><td>Tô mờ, bị lóa hoặc tẩy chưa sạch</td><td>Mở ảnh xem máy nhận đúng ý học sinh chưa</td></tr><tr><td>Chưa có phiếu</td><td>Em vắng hoặc phiếu chưa quét</td></tr></table><h3>📊 Việc 4. Lấy kết quả</h3>
 <ul><li>Quét hết, bấm <b>✕ Xong</b>: mục ⑥ liệt kê <b>các phiếu cần sửa</b> (sai số báo danh, sai mã đề, trùng). Sửa ngay trên điện thoại, bấm <b>💾 Lưu</b>, rồi mới xuất.</li>
-<li>Mục ⑥: xếp theo <b>số báo danh</b>, <b>điểm</b> hoặc <b>lớp</b> → <b>⬇ Xuất Excel</b> hoặc <b>⬇ Xuất PDF</b>: hiện bảng điểm để xem trước; bấm một em để xem phiếu, sửa, <b>💾 Lưu bài này</b>, rồi bấm <b>⬇ Tải PDF</b>.</li>
+<li>Mục ⑥: xếp theo <b>số báo danh</b>, <b>thời gian quét</b>, <b>điểm</b>, <b>lớp</b>, <b>tên</b>; ô <b>Xem</b> lọc riêng bài lỗi số báo danh, lỗi mã đề, tô thiếu, tô 2 đáp án… → <b>⬇ Xuất Excel</b> hoặc <b>⬇ Xuất PDF</b>: hiện bảng điểm để xem trước; bấm một em để xem phiếu, sửa, <b>💾 Lưu bài này</b>, rồi bấm <b>⬇ Tải PDF</b>.</li>
 <li>File Excel có 2 sheet: <b>Điểm</b> (từng phần, tổng trắc nghiệm, ô nhập điểm tự luận, điểm toàn bài tự tính và làm tròn một chữ số thập phân, từng câu, từng ý) và <b>Bài làm từng câu</b> (em trả lời gì, đáp án đúng là gì, đúng hay sai).</li>
 <li><b>📈 Tỉ lệ đúng từng câu</b> cho biết câu nào nhiều em sai để chữa bài.</li>
-<li>Phiếu đã quét <b>nằm trên máy đã quét</b>: quét máy nào thì xuất Excel ở máy đó. Xuất xong rồi mới xoá dữ liệu trình duyệt.</li>
+<li><b>☁ Đồng bộ</b>: quét bằng điện thoại, bấm Xong là phiếu tự lên máy chủ; máy tính mở cùng bài đó (cùng tài khoản) là thấy và xuất được. Ảnh phiếu chỉ nằm trên máy đã quét.</li>
+<li><b>📤 Chia sẻ</b>: xuất file trên điện thoại xong, bấm Chia sẻ rồi chọn Zalo, Messenger, email… (nên mở phần mềm bằng Chrome).</li>
+<li><b>Chọn lớp để xuất</b>: tất cả, cả khối, hoặc bấm vài lớp mình dạy.</li>
+<li><b>☁ Bài trên máy chủ</b> (mục ①): giáo viên cùng trường xem và tải được bài của người khác, không sửa được.</li>
 <li>Lần đầu dùng, nên quét thử 5 – 10 phiếu và so với chấm tay trước khi chấm cả khối.</li>
 </ul>`;
