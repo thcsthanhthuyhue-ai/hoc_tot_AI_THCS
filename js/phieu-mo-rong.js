@@ -225,12 +225,13 @@ const APP_CHAM = new URLSearchParams(location.search).get('app') === 'cham';
 const ptCaiLink = () => { const b = pubBase(); return b ? b.split(/[?#]/)[0].replace(/index\.html$/, '').replace(/\/?$/, '/') + 'index.html?app=cham' : ''; };
 /* trên máy tính: mã QR để cài phần chấm lên điện thoại */
 function ptCaiHTML() { const l = ptDiDong() ? '' : ptCaiLink(); return l ? `<details class="howto"><summary>📲 Cài phần chấm phiếu lên điện thoại (chấm không cần máy tính)</summary><div class="livehead"><div><ol><li>Dùng camera điện thoại quét mã QR này (hoặc gửi link qua Zalo).</li><li>Android: mở bằng Chrome, bấm <b>📲 Cài đặt</b>. iPhone: mở bằng Safari, bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>.</li><li>Đăng nhập tài khoản giáo viên một lần. Từ đó mở ứng dụng là chọn khối, chọn bài rồi quét.</li></ol><input class="inp" readonly value="${esc(l)}" onclick="this.select()"></div><div class="qrwrap sm">${QR.svg(l, 170)}</div></div></details>` : ''; }
-let PT_KHOI = '';
+let PT_KHOI = '', PT_DSBAI = false; /* PT_DSBAI: đang xem danh sách bài ngay trong app quét thẻ (?app=gv) */
 async function chamApp() {
   document.body.classList.add('gvapp'); if ($('#labView')) $('#labView').hidden = true; const H = $('#home'); H.hidden = false; const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1), kOk = LS_CU.replace('user', 'ok');
-  const cai = isStandalone() ? '' : `<div class="card instbox"><b>📲 Cài "Chấm phiếu" lên điện thoại</b><p>${ios ? 'Mở trang này bằng <b>Safari</b> → bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào MH chính</b>.' : 'Bấm nút bên dưới, hoặc menu <b>⋮</b> của Chrome → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.'}</p><button class="btn main" id="gvInst" ${BIP ? '' : 'hidden'}>📲 Cài đặt ngay</button></div>`;
-  H.innerHTML = `<div class="gvhome">${cai}<div class="card"><h2>📝 Chấm phiếu tô Huế Smart 7991</h2><div id="caB"><p class="note">⏳</p></div></div></div>`;
+  PT_DSBAI = !APP_CHAM; const cai = isStandalone() || PT_DSBAI ? '' : `<div class="card instbox"><b>📲 Cài "Chấm phiếu" lên điện thoại</b><p>${ios ? 'Mở trang này bằng <b>Safari</b> → bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào MH chính</b>.' : 'Bấm nút bên dưới, hoặc menu <b>⋮</b> của Chrome → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.'}</p><button class="btn main" id="gvInst" ${BIP ? '' : 'hidden'}>📲 Cài đặt ngay</button></div>`;
+  H.innerHTML = `<div class="gvhome">${cai}${PT_DSBAI ? '<button class="btn" id="caVe">◀ Về trang quét thẻ</button>' : ''}<div class="card"><h2>📝 Chấm phiếu tô Huế Smart 7991</h2><div id="caB"><p class="note">⏳</p></div></div></div>`;
   if ($('#gvInst')) $('#gvInst').onclick = async () => { if (!BIP) return; BIP.prompt(); await BIP.userChoice.catch(() => {}); BIP = null; chamApp(); };
+  if ($('#caVe')) $('#caVe').onclick = () => { PT_DSBAI = false; teacherApp(); };
   const o = $('#caB'), may = CITY.on(); if (may) CITY.load();
   if (may && !(CITY.U && sessionStorage.getItem(kOk) === CITY.U.uid) && !(await ptNhoDN()) && !(CITY.U && !navigator.onLine)) { o.innerHTML = '<p>Đăng nhập tài khoản giáo viên một lần để thấy các bài kiểm tra của mình.</p><button class="btn main gvTo" id="caIn">🔐 Đăng nhập</button>'; $('#caIn').onclick = async () => { if (await cityLogin()) chamApp(); }; return; }
   if (may) await CITY.schools().catch(() => []); try { await loadRoster(); } catch (_) {}
@@ -252,5 +253,7 @@ async function chamApp() {
     $$('[data-cq]', o).forEach(n => n.onclick = async () => { const id = giu(n.dataset.cq); await ptCamera(id, () => moPhieu(id)); });
     $$('[data-cx]', o).forEach(n => n.onclick = () => { const x = M.get(n.dataset.cx); ptXemNgoai(x.b, x.d); });
   };
-  ve(); await lay(); if ($('#caB') === o && !document.querySelector('.ov.show') && !$('#ptCam')) ve();
+  const ranh = () => $('#caB') === o && !document.querySelector('.ov.show') && !$('#ptCam'); ve(); await lay(); if (ranh()) ve();
+  /* khai bài xong trên máy tính, quay lại điện thoại là thấy: tự hỏi máy chủ mỗi 30 giây và mỗi lần mở lại ứng dụng */
+  const dau = () => JSON.stringify(D.map(d => [d._id, d.upd])), hoi = async () => { if (!document.contains(o)) { clearInterval(t); document.removeEventListener('visibilitychange', hoi); return; } if (document.hidden || !ranh()) return; const cu = dau(); await lay(); if (cu !== dau() && ranh()) ve(); }, t = setInterval(hoi, 30000); document.addEventListener('visibilitychange', hoi);
 }

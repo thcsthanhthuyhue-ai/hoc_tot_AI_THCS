@@ -759,10 +759,10 @@ let BIP = null; window.addEventListener('beforeinstallprompt', e => { e.preventD
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 async function teacherApp() {
   if (APP_CHAM) return chamApp();
-  document.body.classList.add('gvapp'); const H = $('#home'); $('#labView').hidden = true; H.hidden = false;
+  PT_DSBAI = false; document.body.classList.add('gvapp'); const H = $('#home'); $('#labView').hidden = true; H.hidden = false;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const inst = isStandalone() ? '' : `<div class="card instbox"><b>📲 Cài app "Chấm thẻ AI" lên điện thoại</b><p>${ios ? 'Trên iPhone/iPad: mở trang này bằng <b>Safari</b> → bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào MH chính</b>.' : 'Trên Android: bấm nút bên dưới, hoặc menu <b>⋮</b> của Chrome → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.'}</p><button class="btn main" id="gvInst" ${BIP ? '' : 'hidden'}>📲 Cài đặt ngay</button></div>`;
-  H.innerHTML = `<div class="gvhome">${inst}<div class="card" id="gvPT" hidden><h2>📝 Chấm phiếu tô Huế Smart 7991</h2><p class="note">Chấm bài kiểm tra trên giấy. Khai báo trên máy tính rồi quét mã QR để chấm, hoặc tạo bài ngay tại đây.</p><button class="btn main gvTo" id="gvPhieu">📷 Vào chấm phiếu tô</button></div><div class="card"><h2>🪪 Chấm bằng thẻ A, B, C, D</h2><div id="gvBody"><p class="note">⏳</p></div></div></div>`;
+  H.innerHTML = `<div class="gvhome">${inst}<div class="card" id="gvPT" hidden><h2>📝 Chấm phiếu tô Huế Smart 7991</h2><p class="note">Chấm bài kiểm tra trên giấy. Bài khai trên máy tính (cùng tài khoản) tự hiện ở đây, không cần quét mã. Cũng tạo bài mới ngay trên điện thoại được.</p><button class="btn main gvTo" id="gvPhieu">📷 Vào chấm phiếu tô</button></div><div class="card"><h2>🪪 Chấm bằng thẻ A, B, C, D</h2><div id="gvBody"><p class="note">⏳</p></div></div></div>`;
   if ($('#gvInst')) $('#gvInst').onclick = async () => { if (!BIP) return; BIP.prompt(); await BIP.userChoice.catch(() => {}); BIP = null; teacherApp(); };
   const body = $('#gvBody');
   if (!CITY.on()) {
@@ -780,7 +780,7 @@ async function teacherApp() {
   body.innerHTML = `<p class="note">👤 ${esc((CITY.PROF && CITY.PROF.name) || CITY.U.email)} · ${CITY.isSuper() ? 'Quản trị tổng – bài của mọi trường' : esc(CITY.schoolName(CITY.school()))} <button class="btn ghost sm" id="gvOut">Đăng xuất</button></p><div class="row"><button class="btn" id="gvRf">↻ Làm mới</button><button class="btn main" id="gvNew">➕ Tạo phiên chấm thẻ</button></div><input class="inp" id="gvTim" placeholder="🔎 Nhập tên bài giáo viên đã đặt trên máy tính…" style="margin:8px 0"><div id="gvList"><p class="note">⏳</p></div>`;
   $('#gvOut').onclick = () => { MK_LUC = 0; CITY.logout(); teacherApp(); };
   $('#gvRf').onclick = () => teacherApp();
-  $('#gvNew').onclick = () => openCityAdmin('live'); $('#gvPT').hidden = false; $('#gvPhieu').onclick = () => moPhieu();
+  $('#gvNew').onclick = () => openCityAdmin('live'); $('#gvPT').hidden = false; $('#gvPhieu').onclick = () => chamApp();
   let L = []; try { L = await LIVE.list(); } catch (e) { $('#gvList').innerHTML = `<p class="rv-no">✘ ${esc(e.message)}</p>`; return; }
   $('#gvList').innerHTML = L.length ? L.map(s => `<div class="gvses" data-ten="${esc(norm(s.title))}"><div><b>📌 ${esc(s.title)}</b><small>${CITY.isSuper() ? '🏫 ' + esc(CITY.schoolName(s.school)) + ' · ' : ''}${soCau(s)} câu · ${s.lop === 'ALL' ? 'tất cả lớp' : /^[KM]:/.test(s.lop) ? esc(lopTen(s.lop)) : 'lớp ' + esc(s.lop)} · ${fmtStamp(s.created)}</small></div><div class="row"><button class="btn warm" data-s="${s.id}">📷 Quét</button><button class="btn sm" data-a="${s.id}">📈</button><button class="btn sm" data-r="${s.id}">🏁</button></div></div>`).join('') : '<p class="note">Chưa có phiên nào. Bấm "Tạo phiên chấm thẻ" (hoặc tạo trên máy tính ở 🔐 Quản trị → 🪪 Lớp học tương tác).</p>';
   $('#gvTim').oninput = () => { const q = norm($('#gvTim').value.trim()); $$('#gvList .gvses').forEach(d => d.hidden = !!q && !d.dataset.ten.includes(q)); };

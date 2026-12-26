@@ -558,7 +558,7 @@ table.bangma.to th,table.bangma.to td{font-size:30px;padding:8px 22px}
 .pt-so b { font-size: 1.15em; letter-spacing: .5px; }
 @media (max-width: 760px) {
   .pt-xem { display: flex; flex-direction: column; gap: 12px; }
-  .pt-xem > .pt-anh { order: 2; max-height: none; width: 100%; box-sizing: border-box; overflow: auto; }
+  .pt-xem > .pt-anh { order: 0; max-height: none; width: 100%; box-sizing: border-box; overflow: auto; }
   .pt-xem .pt-so canvas { max-width: 150px !important; }
   #ptX .pb { overflow-x: hidden; }
 }
