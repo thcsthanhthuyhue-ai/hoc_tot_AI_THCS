@@ -1,3 +1,15 @@
+/* MỞ TRONG ZALO, FACEBOOK: trình duyệt nằm trong ứng dụng đó không chia sẻ được file, và ảnh phiếu lưu ở đó không sang Chrome được.
+   Giáo viên vào chấm (?app=gv, ?app=cham, mã QR #phieu=) thì nhắc chuyển sang Chrome trước khi quét. */
+const TRONG_APP = /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|; wv\)/i.test(navigator.userAgent);
+(function () {
+  if (!TRONG_APP || !(APP_GV || /^#(phieu|cham|scan)=/.test(location.hash))) return;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent), u = new URL(location.href), h = u.hash; if (h) { u.hash = ''; u.searchParams.set('_h', h.slice(1)); }
+  const o = document.createElement('div'); o.id = 'oTrongApp'; o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(30,10,40,.75);display:flex;align-items:center;justify-content:center;padding:18px';
+  o.innerHTML = `<div class="card" style="max-width:440px;background:#fff"><h3 style="margin-top:0">⚠️ Đang mở bên trong Zalo hoặc Facebook</h3><p>Ở đây <b>không gửi được file PDF</b>, và ảnh phiếu quét ở đây <b>không chuyển sang ${ios ? 'Safari' : 'Chrome'} được</b>. Hãy mở bằng ${ios ? 'Safari' : 'Chrome'} rồi mới quét.</p><div class="row" style="display:flex;flex-direction:column;gap:10px">${ios ? '' : `<a class="btn main" id="taMo" style="text-align:center;text-decoration:none" href="intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;end">🌐 Mở bằng Chrome</a>`}<button class="btn" id="taChep">📋 Chép đường link</button><button class="btn ghost" id="taO">Vẫn dùng ở đây</button></div><p class="note" id="taN">${ios ? 'Bấm nút ⋯ ở góc màn hình → Mở bằng trình duyệt.' : 'Bấm mà không chuyển: bấm nút ⋮ ở góc màn hình → Mở bằng trình duyệt.'}</p></div>`;
+  document.body.appendChild(o);
+  document.getElementById('taO').onclick = () => o.remove();
+  document.getElementById('taChep').onclick = async () => { const l = location.href; let ok = false; try { await navigator.clipboard.writeText(l); ok = true; } catch (_) { const t = document.createElement('textarea'); t.value = l; o.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (_) {} t.remove(); } document.getElementById('taN').innerHTML = ok ? `✔ Đã chép. Mở <b>${ios ? 'Safari' : 'Chrome'}</b>, bấm vào thanh địa chỉ rồi <b>Dán</b>.` : 'Máy không cho chép tự động: bấm nút ⋮ ở góc màn hình → Mở bằng trình duyệt.'; };
+})();
 /* CÀI CẢ PHẦN MỀM LÊN MÀN HÌNH ĐIỆN THOẠI: ô mời cài ở đầu trang chủ (chỉ hiện trên điện thoại, máy tính bảng, khi chưa cài).
    Dùng file phan-mem.webmanifest; hai app riêng "Chấm thẻ" (?app=gv) và "Chấm phiếu" (?app=cham) giữ nguyên. */
 (function () {
