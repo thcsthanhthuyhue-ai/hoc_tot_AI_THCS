@@ -867,7 +867,7 @@ function theLopBind() {
 function theBack() { if (!THE_MODE || !$('#thePhien')) return false; theChon(null); return true; }
 function theChon(m) {
   THE_MODE = m; $$('.the-chon .the-big').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  if ($('#theLop')) $('#theLop').hidden = m !== 'lop'; if ($('#theNhieu')) $('#theNhieu').hidden = m !== 'nhieu'; if ($('#thePhien')) $('#thePhien').hidden = !m || m === 'phieu'; if ($('#thePhieu')) $('#thePhieu').hidden = m !== 'phieu'; if ($('.the-chon')) $('.the-chon').parentNode.classList.toggle('cham-phieu', m === 'phieu');
+  if ($('#theLop')) $('#theLop').hidden = m !== 'lop'; if ($('#theNhieu')) $('#theNhieu').hidden = m !== 'nhieu'; if ($('#thePhien')) $('#thePhien').hidden = !m;
   if ($('#kSLopL')) $('#kSLopL').hidden = m === 'lop'; if ($('#kLTL')) $('#kLTL').hidden = m !== 'lop'; if ($('#kMulti') && m === 'lop') $('#kMulti').hidden = true;
   if (m === 'nhieu' && $('#kSLop')) $('#kSLop').dispatchEvent(new Event('change'));
 }
@@ -883,8 +883,7 @@ function cardAdminHTML() {
   const KH = dsKhoi(R), many = KH.length > 1;
   const lopSel = id => `<select class="sel" id="${id}">${many ? '' : `<option value="ALL">Tất cả (${R.length} HS)</option>`}${many ? KH.filter(Boolean).map(k => `<option value="K:${k}">Cả khối ${k} (${R.filter(r => khoiOf(r.lop) === k).length} HS)</option>`).join('') : ''}${lops.map(l => `<option value="${esc(l)}">Lớp ${esc(l)} (${R.filter(r => r.lop === l).length} HS)</option>`).join('')}</select>`;
   const s = store.get(LS_CSES, null);
-  return `<div class="the-chon"><button class="the-big${THE_MODE === 'lop' ? ' on' : ''}" data-m="lop">🪪 Thẻ tương tác theo lớp<small>Thẻ trống đánh số 1–50, dùng chung cho mọi lớp. Tải danh sách lớp lên (hoặc lấy từ phần mềm): học sinh số thứ tự n nhận thẻ số n.</small></button><button class="the-big${THE_MODE === 'nhieu' ? ' on' : ''}" data-m="nhieu">🏫 Thẻ tương tác nhiều lớp<small>Mỗi khối một bộ thẻ (K6·25…), số thẻ theo danh sách học sinh của trường; chấm một lúc nhiều lớp cùng khối.</small></button><button class="the-big${THE_MODE === 'phieu' ? ' on' : ''}" data-m="phieu">📝 Chấm phiếu tô Huế Smart 7991<small>Học sinh tô phiếu bằng bút chì, giáo viên quét bằng điện thoại, ảnh hoặc PDF. Đủ 3 phần theo Công văn 7991. Chọn được loại giấy 8 câu hoặc 6 câu trả lời ngắn; xuất Excel, PDF.</small></button></div>
-  <div id="thePhieu" ${THE_MODE === 'phieu' ? '' : 'hidden'}>${typeof phieuHTML === 'function' ? phieuHTML() : ''}</div>
+  return `<div class="the-chon"><button class="the-big${THE_MODE === 'lop' ? ' on' : ''}" data-m="lop">🪪 Thẻ tương tác theo lớp<small>Thẻ trống đánh số 1–50, dùng chung cho mọi lớp. Tải danh sách lớp lên (hoặc lấy từ phần mềm): học sinh số thứ tự n nhận thẻ số n.</small></button><button class="the-big${THE_MODE === 'nhieu' ? ' on' : ''}" data-m="nhieu">🏫 Thẻ tương tác nhiều lớp<small>Mỗi khối một bộ thẻ (K6·25…), số thẻ theo danh sách học sinh của trường; chấm một lúc nhiều lớp cùng khối.</small></button></div>
   <div id="theLop" ${THE_MODE === 'lop' ? '' : 'hidden'}>${theLopHTML()}</div>
   <div id="theNhieu" ${THE_MODE === 'nhieu' ? '' : 'hidden'}><p><b>Chấm nhanh bằng thẻ A–B–C–D</b> cho lớp học sinh không có điện thoại: mỗi em một thẻ in sẵn (mã riêng). Khi trả lời, học sinh xoay thẻ để chữ cái mình chọn ở <b>phía trên</b> và giơ lên; giáo viên mở camera điện thoại quét một lượt – phần mềm nhận ra từng thẻ, ghi đáp án, chấm điểm theo tên trong danh sách.</p>
   <fieldset class="fs"><legend>① In thẻ theo khối (làm một lần, dùng mãi)</legend>
@@ -893,7 +892,7 @@ function cardAdminHTML() {
       <button class="btn main" id="kPrint">🖨 In thẻ theo danh sách</button></div>
     <div class="row"><select class="sel" id="kBK"><option value="">Thẻ trống – không ghi khối</option>${KH.filter(Boolean).map(k => `<option value="${k}">Thẻ trống – khối ${k}</option>`).join('')}</select><label>số từ <input type="number" class="num" id="kA" value="1" min="1" max="${CARD.MAXID}"> đến <input type="number" class="num" id="kB" value="40" min="1" max="${CARD.MAXID}"></label><button class="btn" id="kPrintBlank">🖨 In thẻ trống</button><button class="btn" id="kPrintMa" title="Bảng mã dán sau thẻ – dùng cho câu trả lời ngắn">🔢 In bảng mã chữ số</button></div></fieldset>
 </div>
-  <div id="thePhien" ${THE_MODE && THE_MODE !== 'phieu' ? '' : 'hidden'}>  <fieldset class="fs"><legend>③ Tạo phiên chấm</legend>
+  <div id="thePhien" ${THE_MODE ? '' : 'hidden'}>  <fieldset class="fs"><legend>③ Tạo phiên chấm</legend>
     <div class="form-grid"><label>📌 Tên bài (giáo viên đặt – bắt buộc; điện thoại tìm đúng bài theo tên này)<input id="kTitle" value="" placeholder="Ví dụ: 6A1 – Bài 5 – ${new Date().toLocaleDateString('vi-VN')}"></label><label id="kSLopL">Lớp được chấm (nhiều lớp – cùng một khối)${lopSel('kSLop').replace('</select>', '<option value="MULTI">☑ Chọn nhiều lớp…</option></select>')}</label><label id="kLTL" hidden>Lớp được chấm (thẻ số n = học sinh số thứ tự n)<select id="kLT">${lopTheOpts()}</select></label>
     <label>Nguồn câu hỏi<select id="kSrc"><option value="bank">Lấy câu từ ngân hàng đề: nhiều lựa chọn, đúng sai, trả lời ngắn (trình chiếu)</option><option value="key">Đề giấy – tự nhập đáp án 3 phần (nhiều lựa chọn, đúng sai, trả lời ngắn)</option></select></label>
     <label id="kTopicL">Chủ đề<select id="kTopic">${ALLT().map(t => `<option value="${t.id}">${esc(t.name.vi)}</option>`).join('')}${BANKS.GV ? `<option value="GV">📄 ${esc(gvTitle())}</option>` : ''}</select></label>
@@ -923,7 +922,7 @@ function kSLopVal() {
 }
 function cardAdminBind() {
   $$('.the-chon .the-big').forEach(b => b.onclick = () => theChon(b.dataset.m));
-  if ($('#tlUp')) theLopBind(); if (typeof phieuBind === 'function') phieuBind();
+  if ($('#tlUp')) theLopBind();
   const swap = () => { const b = $('#kSrc').value === 'bank'; $('#kTopicL').hidden = $('#kNL').hidden = $('#kNDSL').hidden = $('#kNTLL').hidden = !b; $('#kKeyL').hidden = $('#kKeyDSL').hidden = $('#kKeyTLL').hidden = b; };
   $('#kSrc').onchange = swap; swap();
   const mSwap = () => { const on = $('#kSLop').value === 'MULTI'; $('#kMulti').hidden = !on; };

@@ -909,7 +909,7 @@ let ADM = { sort: 'timeDesc', topic: 'ALL', mode: 'ALL', lop: 'ALL', truong: 'AL
 async function openAdmin(tab) {
   if (!await adminLogin()) return;
   if (CITY.on()) return openCityAdmin(tab);
-  renderAdmin(tab === 'live' ? 'the' : tab || 'res');
+  renderAdmin(tab === 'live' ? 'card' : tab || 'res');
 }
 /* trạng thái đăng nhập quản trị (chế độ một máy) – chỉ trong bộ nhớ trang */
 let ADMIN_OK = false;
@@ -966,7 +966,7 @@ function renderAdmin(tab) {
   const all = store.get(LS_RES, []), roster = store.get(LS_ROSTER, []), bk = BK();
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`;
   const uniq = k => [...new Set(all.map(r => r[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
-  const body = `<div class="adm-tabs"><button data-t="res">📊 Kết quả (${all.length})</button><button data-t="ros">👥 Danh sách HS (${roster.length})</button><button data-t="set">⚙️ Cài đặt thời gian &amp; đề</button><button data-t="gv">📄 Đề của giáo viên (Word/PDF)</button><button data-t="pub">🔗 Phát đề (link, QR)</button><button data-t="card">🪪 Lớp học tương tác</button><button data-t="srv">☁️ Lưu trữ &amp; máy chủ</button><button data-t="sec">🔑 Bảo mật</button></div>
+  const body = `<div class="adm-tabs"><button data-t="res">📊 Kết quả (${all.length})</button><button data-t="ros">👥 Danh sách HS (${roster.length})</button><button data-t="set">⚙️ Cài đặt thời gian &amp; đề</button><button data-t="gv">📄 Đề của giáo viên (Word/PDF)</button><button data-t="pub">🔗 Phát đề (link, QR)</button><button data-t="card">🪪 Lớp học tương tác</button><button data-t="phieu">📝 Chấm phiếu tô Huế Smart 7991</button><button data-t="srv">☁️ Lưu trữ &amp; máy chủ</button><button data-t="sec">🔑 Bảo mật</button></div>
   <div class="adm-sec" id="adm-res">
     <div class="row"><select class="sel" id="aTopic">${opt('ALL', 'Tất cả chủ đề', ADM.topic)}${ALLT().map(t => opt(t.id, t.name.vi, ADM.topic)).join('')}${opt('GV', 'Đề của giáo viên', ADM.topic)}${opt('CARD', 'Chấm bằng thẻ ABCD', ADM.topic)}</select>
       <select class="sel" id="aMode">${opt('ALL', 'Mọi chế độ', ADM.mode)}${opt('test', 'Kiểm tra', ADM.mode)}${opt('practice', 'Luyện tập', ADM.mode)}${opt('card', 'Chấm thẻ ABCD', ADM.mode)}</select>
@@ -997,6 +997,7 @@ function renderAdmin(tab) {
     <div class="fb" id="wFb"></div><div id="wNorm"></div><div id="wPrev"></div>${xuatCHHTML()}</div>
   <div class="adm-sec" id="adm-pub">${pubAdminHTML()}</div>
   <div class="adm-sec" id="adm-card">${cardAdminHTML()}</div>
+  <div class="adm-sec" id="adm-phieu"><div id="thePhieu">${phieuHTML()}</div></div>
   <div class="adm-sec" id="adm-srv">
     <p><b>Nơi lưu kết quả</b>. Nếu chỉ lưu "trên máy này", kết quả của học sinh nằm trên chính thiết bị học sinh làm bài. Muốn gom kết quả từ nhiều thiết bị, hãy dùng Google Sheets hoặc Firebase.</p>
     <div class="row"><label class="chk"><input type="radio" name="bk" value="local" ${bk.backend === 'local' ? 'checked' : ''}> Chỉ máy này</label><label class="chk"><input type="radio" name="bk" value="sheets" ${bk.backend === 'sheets' ? 'checked' : ''}> Google Sheets</label><label class="chk"><input type="radio" name="bk" value="firebase" ${bk.backend === 'firebase' ? 'checked' : ''}> Firebase – chế độ thành phố</label></div>
@@ -1134,7 +1135,7 @@ function renderAdmin(tab) {
   };
   $('#wCur').onclick = async () => { if (!BANKS.GV) return toast('Chưa có đề của giáo viên'); download(await bankToDocx(BANKS.GV), 'De_giao_vien_chuan.docx'); };
   $('#wDel').onclick = async () => { if (!BANKS.GV) return toast('Chưa có đề của giáo viên'); if (await requireSuper('Xoá đề của giáo viên khỏi máy này.')) { localStorage.removeItem(LS_GV); delete BANKS.GV; drawGV(); toast('✔ Đã xoá đề của giáo viên'); } };
-  pubAdminBind(); cardAdminBind();
+  pubAdminBind(); cardAdminBind(); phieuBind();
   /* --- máy chủ --- */
   const readBK = () => ({ backend: ($('input[name=bk]:checked') || {}).value || 'local', sheetUrl: $('#gUrl').value.trim(), fb: { apiKey: $('#cxKey').value.trim(), projectId: $('#cxPid').value.trim(), super: $('#cxSup').value.trim().toLowerCase() } });
   const showFs = () => { const v = readBK().backend; $('#fsSheets').hidden = v !== 'sheets'; $('#fsFb').hidden = v !== 'firebase'; };

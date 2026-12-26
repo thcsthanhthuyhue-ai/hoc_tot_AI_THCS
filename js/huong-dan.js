@@ -31,8 +31,7 @@ const HD = {
     '<b>Tạo phiên</b>: đặt tên, chọn lớp, nguồn câu hỏi (ngân hàng đề để trình chiếu, hoặc đề giấy – nhập dãy đáp án), số câu → <b>Tạo phiên</b>.',
     'Trên máy chiếu bấm <b>🖥 Trình chiếu</b>: câu hỏi hiện lên; học sinh xoay thẻ để chữ cái mình chọn ở <b>phía trên</b> rồi giơ thẻ.',
     'Giáo viên mở app trên điện thoại → chọn phiên → quét cả lớp một lượt. Máy chiếu cập nhật ngay số học sinh đã trả lời và tỉ lệ đúng.',
-    '<b>📈 Phân tích</b>: độ khó, độ phân biệt của từng câu, phương án nhiễu. <b>🏁 Điểm</b>: bảng điểm từng học sinh, xuất Excel.',
-    '<b>📝 Chấm phiếu tô Huế Smart 7991</b> (nút thứ ba): ① tạo bài; ② tải danh sách học sinh theo mẫu; ③ tải đáp án theo mẫu, hoặc <b>🎲 Trộn đề</b> (tải đề Word lên hoặc lấy từ ngân hàng, chọn số đề và mã đề) để phần mềm nạp sẵn đáp án, rồi <b>khai báo điểm</b> từng phần; ④ in phiếu; ⑤ quét bằng camera, ảnh chụp hoặc PDF; ⑥ xem cảnh báo, sửa phiếu, xuất Excel xếp theo số báo danh, điểm hoặc lớp. Học sinh tô <b>3 chữ số cuối</b> của số báo danh.'] },
+    '<b>📈 Phân tích</b>: độ khó, độ phân biệt của từng câu, phương án nhiễu. <b>🏁 Điểm</b>: bảng điểm từng học sinh, xuất Excel.'] },
   card: null, // dùng chung nội dung với "live" (chế độ máy đơn)
   pub: { t: 'Phát đề bằng link và mã QR', b: [
     'Nhập <b>địa chỉ web</b> của phần mềm (sau khi đăng GitHub Pages).',
@@ -79,7 +78,7 @@ const HD_PHIEU = `<h3>🖥 Việc 1. Chuẩn bị trên máy tính</h3>
 <li><b>④ In phiếu</b>: phiếu in ra theo loại giấy đã chọn; ô tên trường để trống hoặc tự điền; in phiếu trống hoặc phiếu có sẵn tên và số báo danh. In giấy A4, <b>tỉ lệ 100%</b>, một mặt.</li>
 </ol><h3>✏️ Việc 2. Dặn học sinh khi tô</h3>
 <ul><li>Tô <b>3 chữ số cuối</b> của số báo danh và đủ 3 chữ số mã đề.</li>
-<li>Tô <b>kín, đậm</b> bằng bút chì, mỗi câu một ô; sửa thì tẩy thật sạch.</li>
+<li>Tô <b>kín, đậm</b> bằng bút chì, mỗi câu một ô; sửa thì tẩy thật sạch rồi tô ô khác. Không có tẩy thì <b>gạch chéo (✕) thật rõ, nét gạch dài ra ngoài ô</b> vừa tô sai rồi tô ô khác; máy bỏ ô bị gạch.</li>
 <li>Phần III: tô từ trái sang phải, mỗi cột một kí tự. Ví dụ –1,5 tô lần lượt: dấu trừ, 1, dấu phẩy, 5.</li>
 <li>Không tô, vẽ hay gấp vào các <b>ô vuông đen</b> (máy dùng để định vị).</li>
 </ul><h3>📱 Việc 3. Quét bằng điện thoại</h3>

@@ -84,9 +84,9 @@ ul.tight li{margin:3px 0}
 footer.credit{text-align:center;padding:18px 12px calc(18px + env(safe-area-inset-bottom));color:#fff;
   background:linear-gradient(120deg,var(--c1),#ff7043);font-size:14px;line-height:1.6}
 footer.credit b{font-size:15px}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(120px);
-  background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;transition:transform .3s;z-index:99;max-width:90vw;text-align:center}
-.toast.show{transform:translateX(-50%) translateY(0)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(calc(100% + 80px));visibility:hidden;
+  background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;transition:transform .3s,visibility 0s .3s;z-index:99;width:max-content;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0);visibility:visible;transition:transform .3s}
 svg text{font-family:"Segoe UI",Roboto,Arial,sans-serif}
 .hint{font-size:13px;color:var(--muted);margin-top:4px}
 /* ===== Thanh công cụ trên đầu trang ===== */

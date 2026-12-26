@@ -156,7 +156,7 @@ function ganNut() {
     if (g === 'vis') return showVisits();
     if (g === 'cr') return banQuyen();
     if (g === 'lop') return openAdmin('live');
-    if (g === 'pt') { THE_MODE = 'phieu'; return openAdmin('live'); }
+    if (g === 'pt') return openAdmin('phieu');
     if (g === 'de') return openAdmin('exam');
     if (g === 'kq') return openAdmin('res');
     if (g === 'tk') return openAdmin(CITY.on() ? 'acc' : 'tk');

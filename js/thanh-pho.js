@@ -128,7 +128,7 @@ async function openCityAdmin(tab) {
 function renderCityAdmin(tab) {
   CADM.tab = tab; const SUP = CITY.isSuper(), P = CITY.PROF || {}, S = (CITY._c.schools && CITY._c.schools.v) || [];
   const adm = SUP || P.role === 'school_admin';
-  const tabs = [['res', '📊 Kết quả'], ['exam', '📚 Đề của trường'], ['ros', '👥 Học sinh'], ['live', '🪪 Lớp học tương tác'], ['pub', '🔗 Phát đề (link, QR)']]
+  const tabs = [['res', '📊 Kết quả'], ['exam', '📚 Đề của trường'], ['ros', '👥 Học sinh'], ['live', '🪪 Lớp học tương tác'], ['phieu', '📝 Chấm phiếu tô Huế Smart 7991'], ['pub', '🔗 Phát đề (link, QR)']]
     .concat(adm ? [['acc', '✅ Tài khoản giáo viên']] : []).concat(SUP ? [['sch', '🏫 Trường & danh sách GV'], ['set', '⚙️ Cài đặt chung'], ['srv', '🛠 Kết nối & GitHub']] : []).concat([['me', '🔑 Tài khoản của tôi']]);
   const schSel = (id, all) => SUP ? `<select class="sel" id="${id}">${all ? `<option value="ALL">Tất cả trường (${S.length})</option>` : ''}${S.map(s => `<option value="${esc(s._id)}" ${CADM.sch === s._id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : `<b>${esc(CITY.schoolName(P.school, S))}</b>`;
   const who = SUP ? 'Quản trị tổng' : `${esc(P.name || '')} · ${esc(CITY.schoolName(P.school, S))}${P.role === 'school_admin' ? ' · Quản trị trường' : ''}`;
@@ -137,7 +137,7 @@ function renderCityAdmin(tab) {
   $$('#admin .adm-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === tab); b.onclick = () => { if (b.dataset.t !== tab) CADM.hist.push(tab); renderCityAdmin(b.dataset.t); }; });
   $('#admin')._back = () => { if (tab === 'live' && typeof theBack === 'function' && theBack()) return true; const t = CADM.hist.pop(); if (!t) return false; renderCityAdmin(t); return true; }; // ◀: về thẻ trước
   $('#cadmHelp').innerHTML = huongDan(tab);
-  const box = $('#cadm'); const F = { res: cRes, exam: cExam, ros: cRos, live: cLive, pub: cPub, acc: cAcc, sch: cSch, set: cSet, srv: cSrv, me: cMe }[tab];
+  const box = $('#cadm'); const F = { res: cRes, exam: cExam, ros: cRos, live: cLive, phieu: cPhieu, pub: cPub, acc: cAcc, sch: cSch, set: cSet, srv: cSrv, me: cMe }[tab];
   F(box, { SUP, P, S, schSel });
 }
 /* ---------- 📊 KẾT QUẢ (chỉ của trường mình) ---------- */
@@ -636,6 +636,14 @@ function analysisModal(s) {
   $('#iaX').onclick = () => download(buildXlsx({ name: 'PhanTich', title: 'PHÂN TÍCH CÂU HỎI – ' + s.title, sub: ['Đáp án: ' + s.key], head: ['Câu', 'Đáp án', 'Số HS trả lời', '% A', '% B', '% C', '% D', 'Độ khó p', 'Độ phân biệt D', 'Nhận xét', 'Đề nghị'], widths: [6, 8, 10, 7, 7, 7, 7, 10, 12, 60, 12], rows: A.map(r => [r.k + 1, r.key, r.n, ...r.pct, r.n ? r2(r.p) : '', r.D === null ? '' : r2(r.D), r.notes.join('; '), r.n ? (r.keep ? 'Giữ' : 'Sửa/loại') : '']) }), 'PhanTichCauHoi_' + slugId(s.title) + '.xlsx');
 }
 /* ---------- THẺ "LỚP HỌC TƯƠNG TÁC" trong quản trị thành phố ---------- */
+/* ---------- 📝 CHẤM PHIẾU TÔ HUẾ SMART 7991: mục riêng trong Quản trị ---------- */
+async function cPhieu(box, ctx) {
+  if (ctx.SUP && (!CADM.sch || CADM.sch === 'ALL')) { const S = ctx.S || []; CADM.sch = ((S.find(x => /thanh thuy/.test(norm(x.name))) || S[0]) || {})._id || CADM.sch; }
+  box.innerHTML = `${ctx.SUP ? `<div class="row"><b>🏫 Trường:</b> ${ctx.schSel('cpSch')}</div>` : ''}<div id="thePhieu"><p class="note">⏳ Đang tải danh sách lớp…</p></div>`;
+  if ($('#cpSch')) $('#cpSch').onchange = e => { CADM.sch = e.target.value; renderCityAdmin('phieu'); };
+  try { await cardRosterFor({ school: ctx.SUP ? CADM.sch : CITY.school() }); } catch (_) {}
+  const o = $('#thePhieu', box); if (!o || CADM.tab !== 'phieu') return; o.innerHTML = phieuHTML(); phieuBind();
+}
 async function cLive(box, ctx) {
   if (ctx.SUP && (!CADM.sch || CADM.sch === 'ALL')) { const S = ctx.S || []; CADM.sch = ((S.find(x => /thanh thuy/.test(norm(x.name))) || S[0]) || {})._id || CADM.sch; } // quản trị tổng: bài chấm thẻ phải thuộc một trường
   const base = pubBase(), appUrl = base ? base.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'index.html?app=gv' : '';
