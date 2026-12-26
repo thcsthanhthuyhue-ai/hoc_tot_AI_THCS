@@ -1264,6 +1264,7 @@ async function deepLink() {
   const ph = h.match(/^phieu=(.+)$/); // mã QR của phần chấm phiếu tô
   if (ph) return ptVao(ph[1]);
   const ch = h.match(/^cham=(\w+)$/); if (ch) return ptVao(null, ch[1]);
+  const qu = h.match(/^quet=(\w+)$/); if (qu) return ptVao(null, qu[1], true); // mã QR ngắn: bài lấy từ máy chủ
   const sc = h.match(/^scan=(.+)$/);
   if (sc) { const s = sesFromLink(sc[1]); history.replaceState(null, '', location.pathname + location.search); if (!s) return toast('Mã phiên chấm không hợp lệ');
     if (CITY.on()) { if (!await cityLogin()) return; }

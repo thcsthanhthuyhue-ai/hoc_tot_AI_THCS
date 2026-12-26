@@ -600,7 +600,7 @@ function phieuHTML() {
     <tr><td class="l">III. Trả lời ngắn</td><td><input class="num" id="pdN3" type="number" min="0" max="8"></td><td id="pdM3"></td><td><input class="num" id="pdT3" type="number" step="0.25" min="0"></td></tr></tbody></table><div class="fb" id="pdF"></div><p class="note">Sửa “Cả phần” của phần II thì phần mềm gợi ý điểm từng ý theo tỉ lệ 12,5% – 25% – 50% – 100%; thầy cô sửa lại từng ô được. Điểm của học sinh là tổng điểm đạt được theo khai báo này, không quy về thang 10.</p></div>
     <div class="row"><button class="btn" id="ptMT">🎲 Trộn đề nhiều mã</button></div></fieldset>
   <fieldset class="fs"><legend>④ In phiếu</legend><div class="form-grid"><label>Trường hoặc hội đồng coi kiểm tra<input id="ptP1" placeholder="Ví dụ: TRƯỜNG THCS A"></label><label>Kì kiểm tra<input id="ptP2" placeholder="Cuối học kì I"></label><label>Ngày kiểm tra<input id="ptP3"></label><label>Phòng số<input id="ptP5"></label><label>Môn<input id="ptP4" placeholder="Để trống để học sinh tự ghi"></label></div><div class="row"><button class="btn main" id="ptPT">🖨 In phiếu trống</button><button class="btn" id="ptPN">🖨 In phiếu có sẵn tên và số báo danh</button></div></fieldset>
-  <fieldset class="fs"><legend>⑤ Quét và chấm</legend><div class="row"><button class="btn warm" id="ptQ">📷 Quét bằng camera</button><label class="btn main">🖼 Chọn ảnh hoặc PDF<input type="file" id="ptF" accept="image/*,application/pdf" multiple hidden></label><button class="btn" id="ptQR">📱 Mở bài này trên điện thoại</button></div><div class="fb" id="ptFT"></div></fieldset>
+  <fieldset class="fs"><legend>⑤ Quét và chấm</legend>${ptDiDong() ? `<div style="margin-bottom:10px">${nutQR('ptQM')}</div>` : ''}<div class="row"><button class="btn warm" id="ptQ">📷 Quét bằng camera</button><label class="btn main">🖼 Chọn ảnh hoặc PDF<input type="file" id="ptF" accept="image/*,application/pdf" multiple hidden></label><button class="btn" id="ptQR">📱 Quét bằng điện thoại (hiện mã QR)</button></div><div class="fb" id="ptFT"></div></fieldset>
   <fieldset class="fs"><legend>⑥ Kết quả và cảnh báo</legend><div id="ptKQ"></div></fieldset></div></div>`;
 }
 function phieuBind() {
@@ -641,7 +641,10 @@ function phieuBind() {
   const sanSang = () => { const b = cur(); if (!Object.keys(b.de).length) { toast('Hãy tải đáp án lên ở mục ③ trước'); return null; } return b; };
   $('#ptQ').onclick = () => { if (sanSang()) ptCamera(PT_CUR, veKQ); };
   $('#ptF').onchange = async e => { const F = [...e.target.files]; e.target.value = ''; if (!F.length || !sanSang()) return; await ptTuFile(PT_CUR, F, m => fb('#ptFT', '', m)); lamMoi(); };
-  $('#ptQR').onclick = async () => { const b = sanSang(); if (!b) return; const base = pubBase(); if (!base) return toast('Hãy nhập địa chỉ web của phần mềm ở thẻ 🔗 Phát đề trước'); const o = { i: b.id, t: b.title, g: b.giay, s: b.truongId || lopThe.sid() || undefined, d: b.diem, k: Object.entries(b.de).map(([m, d]) => [m, d.I, d.II.join(' '), d.III.join(' ')]) }, L = base + '#phieu=', h = b.hs.map(x => [x.sbd, x.name, x.lop]); let l = L + await ptNen(Object.assign({ h }, o)), gon = false; if (l.length > 2300) { l = L + await ptNen(o); gon = true; } if (l.length > 2800) return toast('Đáp án quá dài cho mã QR – hãy mở phần mềm trên điện thoại và tải file đáp án lên'); showQR(l, 'Chấm phiếu tô trên điện thoại', 'Quét bằng camera điện thoại của giáo viên. Mã này có chứa đáp án, không cho học sinh xem.' + (gon && h.length ? ' Danh sách dài nên không nằm trong mã: trên điện thoại hãy tải file danh sách lên ở mục ②.' : '') + ' Kết quả nằm trên điện thoại, xuất Excel hoặc lưu vào 📊 Kết quả từ đó.'); };
+  if ($('#ptQM')) $('#ptQM').onclick = () => quetQR();
+  $('#ptQR').onclick = async () => { const b = sanSang(); if (!b) return; const base = pubBase(); if (!base) return toast('Hãy nhập địa chỉ web của phần mềm ở thẻ 🔗 Phát đề trước'); const o = { i: b.id, t: b.title, g: b.giay, s: b.truongId || lopThe.sid() || undefined, d: b.diem, k: Object.entries(b.de).map(([m, d]) => [m, d.I, d.II.join(' '), d.III.join(' ')]) }, L = base + '#phieu=', h = b.hs.map(x => [x.sbd, x.name, x.lop]);
+    if (PTM.on() && await PTM.dongBo(b.id)) return showQR(base + '#quet=' + b.id, 'Quét phiếu bằng điện thoại', CANH_BAO_ZALO + 'Quét xong, điện thoại vào thẳng bài <b>' + esc(b.title) + '</b> và mở camera để chấm. Đăng nhập cùng tài khoản với máy tính này. Phiếu quét được tự hiện lại trên máy tính.');
+    let l = L + await ptNen(Object.assign({ h }, o)), gon = false; if (l.length > 2300) { l = L + await ptNen(o); gon = true; } if (l.length > 2800) return toast('Đáp án quá dài cho mã QR – hãy mở phần mềm trên điện thoại và tải file đáp án lên'); showQR(l, 'Quét phiếu bằng điện thoại', CANH_BAO_ZALO + 'Mã này có chứa đáp án, không cho học sinh xem.' + (gon && h.length ? ' Danh sách dài nên không nằm trong mã: trên điện thoại hãy tải file danh sách lên ở mục ②.' : '') + ' Kết quả nằm trên điện thoại, xuất Excel hoặc lưu vào 📊 Kết quả từ đó.'); };
   mo();
 }
 
@@ -902,18 +905,19 @@ async function ptNhoDN() {
   try { await CITY.token(); await CITY.profile(); if (CITY.U && (CITY.isSuper() || (CITY.PROF && CITY.PROF.approved && !CITY.PROF.mustChange))) { sessionStorage.setItem(LS_CU.replace('user', 'ok'), CITY.U.uid); return true; } } catch (_) {} return false;
 }
 /* vào từ mã QR (#phieu=…) hoặc mở lại bài đang chấm (#cham=…). Địa chỉ đổi thành #cham=mã bài (không chứa đáp án): tải lại trang hay mở lại vẫn về đúng bài */
-async function ptVao(ma, id) {
+async function ptLayMay(id) { try { const d = await CITY.get('live/PT_' + id, await CITY.token()), r = d && JSON.parse(d.json); if (!r || r.boBai) return null; r.bai = r.bai || []; r.hs = r.hs || []; r.de = r.de || {}; const a = PT.get(id); PT.ghi(a ? PTM.gop(a, r) : r); return PT.get(id); } catch (_) { return null; } }
+async function ptVao(ma, id, quet) {
   if (CITY.on()) { if (!await ptNhoDN() && !await cityLogin()) return; } else if (!await adminLogin()) return;
-  await loadRoster(); const b = ma ? await phieuTuLink(ma) : PT.get(id), sach = location.pathname + location.search;
-  if (!b) { history.replaceState(null, '', sach); return toast('Mã bài chấm phiếu không hợp lệ'); }
+  await loadRoster(); const b = ma ? await phieuTuLink(ma) : (quet && CITY.on() && await ptLayMay(id)) || PT.get(id) || (CITY.on() ? await ptLayMay(id) : null), sach = location.pathname + location.search;
+  if (!b) { history.replaceState(null, '', sach); return toast(quet ? 'Không lấy được bài này: hãy đăng nhập đúng tài khoản (hoặc cùng trường) với máy tính, và kiểm tra mạng' : 'Mã bài chấm phiếu không hợp lệ'); }
   history.replaceState(null, '', sach + '#cham=' + b.id);
   if (ptDiDong()) { try { teacherApp(); } catch (_) {} /* thoát khỏi bài thì về trang chấm của giáo viên */
     const giu = () => navPush('ptGiu', () => { toast('Bấm quay lại lần nữa để thoát phần mềm'); setTimeout(giu, 3000); }); giu(); }
-  moPhieu(b.id); if (ma) $('#ptQ').click();
+  moPhieu(b.id); if (ma || quet) $('#ptQ').click();
 }
 /* điện thoại giáo viên đang chấm dở (tắt máy, hết pin, thoát ra): mở phần mềm là có nút chấm tiếp, không cần quét lại mã QR */
 function ptChamTiep() {
-  const cu = $('#ptTiep'); if (cu) cu.remove(); if (APP_CHAM || !ptDiDong() || /^#(cham|phieu|scan|go)=/.test(location.hash) || !PTM.on()) return;
+  const cu = $('#ptTiep'); if (cu) cu.remove(); if (APP_CHAM || !ptDiDong() || /^#(cham|quet|phieu|scan|go)=/.test(location.hash) || !PTM.on()) return;
   const b = PT.all()[0]; if (!b || !Object.keys(b.de).length || Date.now() - new Date(b.upd || 0) > 14 * 864e5) return;
   const o = document.createElement('div'); o.id = 'ptTiep'; o.innerHTML = `<button class="btn main">📝 Chấm tiếp: ${esc(b.title)} (${b.bai.length} phiếu)</button><button class="btn" aria-label="Ẩn">✕</button>`; document.body.appendChild(o);
   const [m, x] = $$('button', o); m.onclick = () => { o.remove(); ptVao(null, b.id); }; x.onclick = () => o.remove();

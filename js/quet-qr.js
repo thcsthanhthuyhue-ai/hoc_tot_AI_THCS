@@ -1,0 +1,28 @@
+/* 📷 QUÉT MÃ QR NGAY TRONG PHẦN MỀM (điện thoại giáo viên): camera mở trong Chrome, không phải đi qua Zalo,
+   nên ảnh phiếu nằm đúng chỗ, xuất và gửi PDF được. Máy nào không có bộ đọc sẵn thì dùng lib/jsQR.js (giấy phép Apache 2.0). */
+const CANH_BAO_ZALO = `<div style="border:3px solid #d00000;background:#fff0f0;color:#b00000;border-radius:12px;padding:12px;display:flex;gap:14px;align-items:center;margin:12px 0;text-align:left;font-size:16px;line-height:1.45"><svg viewBox="0 0 64 64" width="72" height="72" style="flex:none" role="img" aria-label="Cấm"><circle cx="32" cy="32" r="30" fill="#e00000"/><path d="M19 19L45 45M45 19L19 45" stroke="#ffe100" stroke-width="9" stroke-linecap="round"/></svg><div><b>KHÔNG quét mã này bằng Zalo.</b><br>Quét bằng Zalo thì phần mềm chạy bên trong Zalo, <b>không gửi được file PDF và file Excel ra ngoài</b>.<div style="color:#1b5e20;margin-top:6px"><b>✔ Cách đúng:</b> mở phần mềm trên điện thoại bằng <b>Chrome</b> (iPhone: Safari) hoặc biểu tượng ngoài màn hình, bấm <b>📷 Quét mã QR</b>. Dùng máy ảnh của điện thoại cũng được, nếu nó mở bằng Chrome.</div></div></div>`;
+const nutQR = id => `<button class="btn warm gvTo" id="${id}" style="width:100%;font-size:20px;padding:14px">📷 Quét mã QR trên máy tính</button>`;
+function docQRLib() { return window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/jsQR.js'; s.onload = ok; s.onerror = () => no(new Error('không tải được bộ đọc mã QR')); document.body.appendChild(s); }); }
+/* nội dung mã QR → mở đúng chỗ; trả về false nếu không phải mã của phần mềm này */
+function moMaQR(t) {
+  let u; try { u = new URL(t); } catch (_) { return false; } const goc = p => p.replace(/index\.html$/, '').replace(/\/?$/, '/').toLowerCase();
+  if (!/^https?:$/.test(u.protocol) || goc(u.pathname) !== goc(location.pathname)) return false;
+  const bai = u.searchParams.get('bai'); if (bai) { location.href = location.pathname + '?app=gv&bai=' + encodeURIComponent(bai); return true; }
+  if (!/^#\w+=/.test(u.hash)) return false; history.replaceState(null, '', location.pathname + location.search + u.hash); deepLink(); return true;
+}
+async function quetQR() {
+  if (document.getElementById('qrCam')) return; const el = document.createElement('div'); el.id = 'qrCam'; el.style.cssText = 'position:fixed;inset:0;z-index:2100;background:#111;color:#fff;display:flex;flex-direction:column';
+  el.innerHTML = '<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;background:#5a0f63"><b style="flex:1">📷 Quét mã QR trên máy tính</b><button class="btn sm" id="qcX">✕ Đóng</button></div><div style="position:relative;flex:1;min-height:0"><video id="qcV" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:50%;top:50%;width:min(76vw,52vh);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #ffd54a;border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)"></div></div><div id="qcM" style="padding:14px;background:#263238;font-size:17px;line-height:1.45;text-align:center">Đang mở camera…</div>';
+  document.body.appendChild(el); document.body.style.overflow = 'hidden'; const v = document.getElementById('qcV'), M = document.getElementById('qcM'); let st = null, dung = false;
+  const dong = () => { if (dung) return; dung = true; if (st) st.getTracks().forEach(t => t.stop()); el.remove(); if (!document.querySelector('.ov.show')) document.body.style.overflow = ''; navDrop('qrCam'); }; navPush('qrCam', dong); document.getElementById('qcX').onclick = dong;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); if (dung) return st.getTracks().forEach(t => t.stop()); v.srcObject = st; await v.play(); }
+  catch (e) { M.innerHTML = e.name === 'NotAllowedError' ? '⛔ Chưa cho phép dùng camera. Bấm biểu tượng bên trái thanh địa chỉ → <b>Quyền</b> → bật <b>Máy ảnh</b>, rồi mở lại.' : 'Không mở được camera: ' + esc(e.message || e.name); return; }
+  M.textContent = 'Đưa mã QR trên màn hình máy tính vào khung vàng. Máy tự nhận, không cần bấm chụp.';
+  let bo = null; try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) bo = new BarcodeDetector({ formats: ['qr_code'] }); } catch (_) {}
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); let la = '';
+  const doc = async () => { if (bo) try { const r = await bo.detect(v); return r.length ? r[0].rawValue : ''; } catch (_) { bo = null; }
+    await docQRLib(); const w = v.videoWidth, h = v.videoHeight, k = Math.min(w, h), s = Math.min(1, 900 / k); c.width = c.height = Math.round(k * s); g.drawImage(v, (w - k) / 2, (h - k) / 2, k, k, 0, 0, c.width, c.height); const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }); return r ? r.data : ''; };
+  const vong = async () => { if (dung) return; try { const t = v.videoWidth ? await doc() : ''; if (dung) return;
+      if (t && t !== la) { la = t; let u = null; try { u = new URL(t); } catch (_) {} if (navigator.vibrate) navigator.vibrate(80); const dung2 = u && /^#\w+=|[?&]bai=/.test(u.hash || u.search); if (dung2) { dong(); setTimeout(() => { if (!moMaQR(t)) toast('Mã này của phần mềm khác, không phải ' + document.title); }, 60); return; } M.innerHTML = '⚠️ Đây không phải mã của bài chấm. Hãy đưa đúng mã QR hiện trên máy tính.'; } }
+    catch (e) { M.textContent = '✘ ' + e.message; } setTimeout(vong, 160); }; vong();
+}

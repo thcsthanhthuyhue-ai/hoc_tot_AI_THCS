@@ -82,7 +82,7 @@ const HD_PHIEU = `<h3>🖥 Việc 1. Chuẩn bị trên máy tính</h3>
 <li>Phần III: tô từ trái sang phải, mỗi cột một kí tự. Ví dụ –1,5 tô lần lượt: dấu trừ, 1, dấu phẩy, 5.</li>
 <li>Không tô, vẽ hay gấp vào các <b>ô vuông đen</b> (máy dùng để định vị).</li>
 </ul><h3>📱 Việc 3. Quét bằng điện thoại</h3>
-<ol class="buoc"><li>Trên máy tính, ở mục ⑤ bấm <b>📱 Mở bài này trên điện thoại</b>. Lấy điện thoại quét mã QR, đăng nhập tài khoản giáo viên, <b>cho phép dùng camera</b>. Bài, đáp án, điểm và danh sách lớp sang theo; danh sách quá dài thì tải lên ở điện thoại. <b>Mã QR có chứa đáp án, không cho học sinh xem.</b></li>
+<ol class="buoc"><li>Trên máy tính, ở mục ⑤ bấm <b>📱 Quét bằng điện thoại (hiện mã QR)</b>. Trên điện thoại, mở phần mềm bằng Chrome hoặc biểu tượng ngoài màn hình, bấm <b>📷 Quét mã QR</b> rồi đưa vào mã. <b>Không dùng Zalo để quét</b>, vì sẽ không xuất được PDF ảnh. Lần đầu đăng nhập tài khoản giáo viên, <b>cho phép dùng camera</b>. Bài, đáp án, điểm và danh sách lớp sang theo; danh sách quá dài thì tải lên ở điện thoại. <b>Mã QR có chứa đáp án, không cho học sinh xem.</b></li>
 <li>Đặt phiếu phẳng, đủ sáng, đưa máy lên sao cho thấy <b>hết các ô vuông đen</b>. Máy tự nhận, không cần bấm chụp; nghe tiếng báo thì đổi phiếu khác.</li>
 <li><b>Chì bị bóng, lóa</b>: tắt 🔦 đèn, tránh đèn rọi thẳng từ trên, <b>nghiêng nhẹ</b> điện thoại qua lại. Máy gộp nhiều khung hình nên chỗ lóa ở góc này sẽ thấy ở góc khác. Nên dùng bút chì 2B.</li>
 <li><b>Âm thanh</b>: “ping pong” là đã ghi xong; “ping pong” thêm một tiếng nhỏ là đã ghi, có lưu ý; hai tiếng trầm là có lỗi phải xử lí; ba tiếng “tút” gấp là trùng số báo danh, phải chọn.</li>
