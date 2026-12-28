@@ -3,8 +3,35 @@
    Sửa nội dung trực tiếp trên GitHub: mỗi mục là một danh sách bước.
    ===================================================================== */
 const HD = {
+  dn: { t: 'Đăng nhập', b: [
+    'Bấm <b>🔐 Quản trị</b>, nhập <b>mật khẩu vòng ngoài</b> (dùng chung cho giáo viên, do quản trị cung cấp).',
+    'Gõ <b>email</b> và <b>mật khẩu riêng</b> của thầy cô, bấm <b>Đăng nhập</b>.',
+    'Lần đầu dùng <b>mật khẩu tạm</b>, máy sẽ yêu cầu đổi sang mật khẩu riêng (ít nhất 8 kí tự, có cả chữ và số).',
+    'Quên mật khẩu: gõ email, bấm <b>Quên mật khẩu?</b>, rồi đặt lại theo thư gửi về.',
+    'Chưa có tài khoản thì bấm <b>Đăng ký tài khoản</b> ở trên.'] },
+  dk: { t: 'Đăng ký tài khoản giáo viên (làm một lần)', b: [
+    'Gõ <b>email</b> đang dùng, chọn <b>trường</b>, rồi chọn đúng <b>họ tên của mình</b>. Không thấy tên thì báo quản trị tổng bổ sung.',
+    'Bấm <b>Đăng ký</b>. Màn hình hiện <b>mật khẩu tạm</b>, thầy cô ghi lại ngay.',
+    'Mở hộp thư, bấm liên kết xác nhận. Không thấy thư thì tìm trong mục <b>Thư rác</b>.',
+    'Tài khoản mới phải chờ <b>quản trị duyệt</b> rồi mới đăng nhập được.',
+    'Quay lại thẻ <b>Đăng nhập</b>, vào bằng email và mật khẩu tạm, rồi đổi sang mật khẩu riêng.'] },
+  phieu: { t: 'Chấm phiếu tô Huế Smart 7991', b: [
+    '<b>Tạo bài</b>: gõ tên bài, bấm <b>💾 Tạo bài</b>, chọn đúng loại giấy học sinh dùng, chọn lớp.',
+    '<b>Đáp án</b>: gõ tay, tải file Excel theo mẫu, hoặc trộn đề ở mục <b>🎲 Trộn đề</b> thì đáp án tự nạp. Sau đó khai báo số câu và điểm từng phần.',
+    '<b>In phiếu</b>: giấy A4, tỉ lệ 100%, một mặt. Dặn học sinh tô kín, đậm bằng bút chì 2B.',
+    '<b>Chấm</b>: bấm <b>📱 Quét bằng điện thoại</b>, đưa máy lên sao cho thấy hết các ô vuông đen. Máy tự nhận; nghe "ping pong" thì đổi phiếu khác.',
+    '<b>Lấy điểm</b>: bấm <b>✕ Xong</b>, sửa các phiếu máy báo đỏ, rồi bấm <b>⬇ Xuất Excel</b> hoặc <b>📋 PDF bảng điểm</b>.',
+    'Cần xem kĩ từng bước và cách xử lí cảnh báo thì bấm thẻ <b>📘 Hướng dẫn</b> bên dưới.'] },
+  tron: { t: 'Trộn đề', b: [
+    '<b>① Tên đề</b>: để <b>➕ Tạo bài chấm mới</b> rồi gõ tên bài, hoặc chọn bài chấm đã có để nạp đáp án vào. Chọn bài đã có thì đáp án cũ bị thay.',
+    '<b>② Câu hỏi</b>: bấm <b>⬆ Tải đề lên</b> (Word hoặc PDF; cần mẫu thì bấm <b>⬇ Tải mẫu đề Word</b>), hoặc chọn một chủ đề có sẵn rồi đặt số câu từng phần.',
+    '<b>③ Mã đề</b>: chọn số lượng đề (1 đến 100), mã đề ngẫu nhiên hoặc tự khai báo, ví dụ 101-106.',
+    'Chọn cách trộn: đảo câu, đảo phương án A, B, C, D, đảo ý a, b, c, d. Muốn giữ một đề gốc thì tích <b>Mã đầu tiên giữ nguyên đề gốc</b>.',
+    'Bấm <b>🎲 Trộn đề và nạp đáp án</b>, rồi tải đề Word về in. Đáp án các mã đã có sẵn ở mục <b>📝 Chấm phiếu tô Huế Smart 7991</b>.'] },
   res: { t: 'Kết quả – lọc, tìm kiếm, xuất Excel', b: [
     '<b>Lọc theo đề / chế độ / lớp / trường</b>: chọn ở các ô phía trên. Ô có nhiều lựa chọn (ví dụ trường) cho phép <b>gõ vài chữ để tìm</b>, không cần dấu: gõ <i>thcs thanh</i> sẽ hiện THCS Thanh Thủy, THCS Thủy Thanh…',
+    '<b>Số học sinh đã làm bài</b>: xem dòng 👥 ngay trên bảng (mỗi em tính một lần dù làm nhiều bài). Chọn đề, lớp rồi đọc số ở dòng này.',
+    '<b>Thí sinh tự do</b>: em chưa có tên trong danh sách tự gõ họ tên để vào làm. Chọn <b>🙋 Thí sinh tự do</b> ở ô lọc để xem riêng; file Excel ghi rõ ở cột Ghi chú. Em chọn trường nào thì giáo viên trường đó thấy kết quả.',
     '<b>Tìm học sinh</b>: gõ họ tên, số báo danh, lớp hoặc tên đề vào ô 🔎 – bảng lọc ngay khi gõ.',
     '<b>Lọc theo thời gian nộp</b>: chọn <b>Từ ngày</b> và/hoặc <b>Đến ngày</b>. Để trống là không giới hạn.',
     '<b>Lọc theo điểm</b> (thang 10): nhập <b>Điểm từ</b> … <b>đến</b> … Ví dụ 0 đến 4,9 để tìm học sinh chưa đạt.',
@@ -23,15 +50,16 @@ const HD = {
   ros: { t: 'Danh sách học sinh', b: [
     'Bấm <b>⬇ File mẫu</b> → điền các cột STT, Họ và tên, Số báo danh, Lớp, Trường, Số thẻ (mỗi học sinh một dòng).',
     'Bấm <b>⬆ Tải danh sách lên</b> (Excel .xlsx hoặc .csv). Danh sách mới <b>thay toàn bộ</b> danh sách cũ của trường. Chỉ cần sửa vài em thì không phải tải lại: tìm tên rồi bấm <b>✏️ Sửa</b> hoặc <b>🗑 Xoá</b>, thêm em mới bằng <b>➕ Thêm học sinh</b>.',
-    'Khi làm bài, học sinh chọn trường rồi gõ vài chữ của họ tên, chọn đúng tên mình – số báo danh, lớp tự điền.',
+    'Khi làm bài, học sinh chọn trường rồi gõ vài chữ của họ tên, chọn đúng tên mình – số báo danh, lớp tự điền. Em chưa có tên bấm <b>🙋 Thí sinh tự do</b>, tự gõ họ tên và lớp.',
     'Cột <b>Số thẻ</b> (không bắt buộc): số thẻ A–B–C–D của học sinh, đánh riêng cho từng khối. Để trống thì phần mềm tự cấp; khi tải danh sách mới, em nào đã có số (cùng họ tên, số báo danh) giữ nguyên số cũ, em mới nhận số kế tiếp – không phải in lại thẻ cũ. Bấm ⬇ Tải danh sách hiện có để xem / lưu số thẻ đã cấp.'] },
   live: { t: 'Lớp học tương tác – chấm bằng thẻ A–B–C–D', b: [
-    '<b>In thẻ</b> (một lần): chọn lớp hoặc cả khối → chọn số thẻ/trang → <b>🖨 In thẻ theo danh sách</b>. <b>Mỗi khối một bộ thẻ riêng</b> (tối đa 1000 thẻ/khối), góc thẻ ghi <b>K6·25</b> = khối 6, thẻ số 25. Số thẻ lấy theo cột <b>Số thẻ</b> của danh sách; em chưa có số được cấp tự động và giữ cố định. Học sinh chuyển đến: thêm vào danh sách (để trống cột Số thẻ) rồi in riêng thẻ cho em đó (In thẻ trống – chọn khối – số của em). Có thể in thẻ trống.',
-    '<b>Cài app Chấm thẻ</b> trên điện thoại giáo viên: quét mã QR ở đầu trang → mở → <b>Thêm vào Màn hình chính</b> → đăng nhập bằng tài khoản giáo viên.',
-    '<b>Tạo phiên</b>: đặt tên, chọn lớp, nguồn câu hỏi (ngân hàng đề để trình chiếu, hoặc đề giấy – nhập dãy đáp án), số câu → <b>Tạo phiên</b>.',
-    'Trên máy chiếu bấm <b>🖥 Trình chiếu</b>: câu hỏi hiện lên; học sinh xoay thẻ để chữ cái mình chọn ở <b>phía trên</b> rồi giơ thẻ.',
-    'Giáo viên mở app trên điện thoại → chọn phiên → quét cả lớp một lượt. Máy chiếu cập nhật ngay số học sinh đã trả lời và tỉ lệ đúng.',
-    '<b>📈 Phân tích</b>: độ khó, độ phân biệt của từng câu, phương án nhiễu. <b>🏁 Điểm</b>: bảng điểm từng học sinh, xuất Excel.'] },
+    'Bấm <b>🪪 Lớp học tương tác</b> → chọn <b>Thẻ tương tác theo lớp</b> (khuyên dùng) hoặc <b>Thẻ tương tác nhiều lớp</b>. Nút <b>◀</b> ở góc trái trở về màn hình chọn này.',
+    '<b>Theo lớp</b> – ① <b>Danh sách lớp</b>: <b>⬆ Tải danh sách lớp lên</b> (chọn trường, chọn lớp, file theo mẫu: STT, Họ và tên, SBD = STT, Lớp, Trường) hoặc <b>📋 Lấy danh sách lớp từ phần mềm</b>. ② <b>In thẻ</b>: thẻ <b>trống</b> số 1 → 50, không ghi tên, dùng chung cho mọi lớp; <b>học sinh STT n nhận thẻ số n</b>. Dưới mỗi thẻ in sẵn <b>bảng mã hàng – cột</b> cho câu trả lời ngắn.',
+    '<b>Tạo phiên</b>: đặt tên bài, chọn lớp, nguồn câu hỏi (ngân hàng đề để trình chiếu, hoặc đề giấy – nhập đáp án 3 phần), số câu → <b>Tạo phiên</b>. Danh sách học sinh được <b>chốt vào phiên</b>: máy tính và điện thoại dùng chung một danh sách nên <b>tên, SBD và điểm luôn khớp đúng thẻ</b>.',
+    '<b>Câu đúng sai</b>: màn chiếu hiện <b>trang đọc câu hỏi</b> gồm bối cảnh và đủ 4 nhận định a), b), c), d). Khi cả lớp đọc xong, bấm <b>📷 Bắt đầu quét ý a)</b>, rồi lần lượt <b>Quét ý b)</b>, <b>c)</b>, <b>d)</b> (A = Đúng, B = Sai). Quét xong ý d) bấm <b>📊 Xem điểm câu</b>: mỗi em một ô màu ghi <b>số ý đúng</b>, <b>điểm câu</b>, <b>điểm cộng dồn</b>; phía trên đếm số em đúng 4 ý, 3 ý, 2 ý, 1 ý, sai cả 4 ý. Nút <b>📋 Dạng bảng</b> để xem dạng bảng.',
+    '<b>Câu trả lời ngắn</b> (1 – 4 kí tự): mỗi kí tự giơ thẻ 2 lượt theo bảng mã hàng – cột (lượt 1 chọn HÀNG, lượt 2 chọn CỘT).',
+    'Mọi cửa sổ có <b>◀ Quay lại</b> (góc trái), <b>– Thu nhỏ</b>, <b>☐ Phóng to</b>, <b>✕ Đóng</b> (góc phải). <b>✕ chỉ đóng đúng cửa sổ đó</b> – cửa sổ Quản trị phía sau vẫn mở. Cửa sổ hiện theo khung <b>16:9</b>, phần nội dung có thanh cuộn, hàng nút luôn nằm ở đáy cửa sổ.',
+    '<b>🏁 Điểm</b>: bảng điểm từng học sinh, xuất Excel. Kết quả chấm thẻ được <b>tự lưu</b> vào thẻ <b>📊 Kết quả</b> (mục <b>🪪 Bài chấm bằng quét thẻ</b>) khi đóng màn hình quét hoặc mở bảng điểm.'] },
   card: null, // dùng chung nội dung với "live" (chế độ máy đơn)
   pub: { t: 'Phát đề bằng link và mã QR', b: [
     'Nhập <b>địa chỉ web</b> của phần mềm (sau khi đăng GitHub Pages).',
@@ -63,7 +91,7 @@ const HD = {
 HD.card = HD.live;
 function huongDan(key) {
   const h = HD[key]; if (!h) return '';
-  return `<details class="howto hd"><summary>📘 Hướng dẫn: ${h.t}</summary><ol>${h.b.map(x => `<li>${x}</li>`).join('')}</ol></details>`;
+  return `<details class="howto hd"><summary><i class="ii" aria-hidden="true">i</i><span>Hướng dẫn: ${h.t}</span></summary><ol>${h.b.map(x => `<li>${x}</li>`).join('')}</ol></details>`;
 }
 
 /* HƯỚNG DẪN CHẤM PHIẾU TÔ HUẾ SMART 7991 (hiện ở đầu phần chấm phiếu và trong trang Hướng dẫn) */

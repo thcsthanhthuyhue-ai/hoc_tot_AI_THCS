@@ -8,14 +8,14 @@ async function cityLogin() {
   return new Promise(res => {
     const done = v => { closeModal('cLogin'); res(v); };
     const ov = modal('cLogin', '🔐 Giáo viên đăng nhập', `<div class="adm-tabs"><button data-t="in" class="on">Đăng nhập</button><button data-t="reg">Đăng ký tài khoản</button></div>
-      <div class="adm-sec on" id="cl-in"><div class="form-grid"><label>Email<input id="lEm" type="email" autocomplete="username" value="${esc((CITY.U && CITY.U.email) || '')}"></label><label>Mật khẩu<input id="lPw" type="password" autocomplete="current-password"></label></div><label class="chk"><input type="checkbox" id="lNho" checked> 💾 Ghi nhớ đăng nhập trên máy này (không phải nhập lại email, mật khẩu)</label>
+      <div class="adm-sec on" id="cl-in">${huongDan('dn')}<div class="form-grid"><label>Email<input id="lEm" type="email" autocomplete="username" value="${esc((CITY.U && CITY.U.email) || '')}"></label><label>Mật khẩu<input id="lPw" type="password" autocomplete="current-password"></label></div><label class="chk"><input type="checkbox" id="lNho" checked> 💾 Ghi nhớ đăng nhập trên máy này (không phải nhập lại email, mật khẩu)</label>
         <div class="row"><button class="btn main" id="lGo">Đăng nhập</button><button class="btn ghost" id="lFor">Quên mật khẩu?</button></div></div>
-      <div class="adm-sec" id="cl-reg"><p class="note">Chọn đúng <b>trường</b> và <b>họ tên của thầy/cô</b> trong danh sách giáo viên toàn thành phố. Hệ thống cấp <b>mật khẩu tạm</b>, gửi <b>email xác nhận</b>; sau khi xác nhận email, thầy/cô đăng nhập và <b>đổi sang mật khẩu riêng</b>. Tài khoản phải được <b>quản trị tổng phê duyệt</b> mới dùng được.</p>
+      <div class="adm-sec" id="cl-reg">${huongDan('dk')}<p class="note">Chọn đúng <b>trường</b> và <b>họ tên của thầy/cô</b> trong danh sách giáo viên toàn thành phố. Hệ thống cấp <b>mật khẩu tạm</b>, gửi <b>email xác nhận</b>; sau khi xác nhận email, thầy/cô đăng nhập và <b>đổi sang mật khẩu riêng</b>. Tài khoản phải được <b>quản trị tổng phê duyệt</b> mới dùng được.</p>
         <div class="form-grid"><label>Email (tự gõ)<input id="rEm" type="email" autocomplete="email" placeholder="ten@gmail.com"></label><label>Trường<select id="rSch"><option value="">⏳ Đang tải danh sách trường…</option></select></label>
         <label>Họ và tên<select id="rName" disabled><option value="">– Chọn trường trước –</option></select></label></div>
         <label class="chk"><input type="checkbox" id="rSuper"> Tôi là <b>quản trị tổng</b> (email đã khai báo khi cài đặt hệ thống)</label>
         <div class="row"><button class="btn main" id="rGo">Đăng ký</button></div></div><div class="fb" id="lFb"></div>`,
-      `<button class="btn ghost" id="lX">Đóng</button>`);
+      `<a class="btn ghost" href="huong-dan-giao-vien.html" target="_blank" rel="noopener">📘 Hướng dẫn giáo viên</a><button class="btn ghost" id="lX">Đóng</button>`);
     $('#lX').onclick = () => done(false); ov.querySelector('.x').onclick = () => done(false);
     $$('#cLogin .adm-tabs button').forEach(b => b.onclick = () => { $$('#cLogin .adm-tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('#cLogin .adm-sec').forEach(s => s.classList.toggle('on', s.id === 'cl-' + b.dataset.t)); if (b.dataset.t === 'reg') loadReg(); });
     const fb = (k, m) => feedback($('#lFb'), k, m);
@@ -127,7 +127,7 @@ async function shrinkBankImages(bank, maxW = 900, q = 0.78) {
   for (const p of ['mc', 'tf', 'sa']) for (const it of bank[p]) if (it.img && it.img.html) { let h = it.img.html; for (const m of [...h.matchAll(/src="([^"]+)"/g)]) h = h.replace(m[1], await one(m[1])); it.img.html = h; }
   return JSON.stringify(bank).length;
 }
-let CADM = { tab: 'res', sch: null, res: [], sort: 'timeDesc', f: { topic: 'ALL', mode: 'ALL', lop: 'ALL', truong: 'ALL', q: '', d1: '', d2: '', s1: null, s2: null }, sel: new Set(), hist: [] };
+let CADM = { tab: 'res', sch: null, res: [], sort: 'timeDesc', f: { topic: 'ALL', mode: 'ALL', lop: 'ALL', truong: 'ALL', dt: 'ALL', q: '', d1: '', d2: '', s1: null, s2: null }, sel: new Set(), hist: [] };
 async function openCityAdmin(tab) {
   if (!await cityLogin()) return;
   if (!CITY.isSuper() && !(CITY.PROF && CITY.PROF.approved)) return toast('Tài khoản chưa được duyệt');
@@ -143,7 +143,7 @@ function renderCityAdmin(tab) {
   const schSel = (id, all) => SUP ? `<select class="sel" id="${id}">${all ? `<option value="ALL">Tất cả trường (${S.length})</option>` : ''}${S.map(s => `<option value="${esc(s._id)}" ${CADM.sch === s._id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : `<b>${esc(CITY.schoolName(P.school, S))}</b>`;
   const who = SUP ? 'Quản trị tổng' : `${esc(P.name || '')} · ${esc(CITY.schoolName(P.school, S))}${P.role === 'school_admin' ? ' · Quản trị trường' : ''}`;
   const body = `<p class="note">👤 ${esc(CITY.U.email)} – ${who}</p><div class="adm-tabs">${tabs.map(([t, n]) => `<button data-t="${t}">${n}</button>`).join('')}</div><div id="cadmHelp"></div><div id="cadm"></div>`;
-  modal('admin', '🔐 Quản trị – Học tốt AI THCS', body, `<button class="btn ghost" onclick="closeModal('admin')">Đóng</button>`);
+  modal('admin', '🔐 Quản trị – Học tốt AI THCS', body, `<a class="btn ghost" href="huong-dan-giao-vien.html" target="_blank" rel="noopener">📘 Hướng dẫn giáo viên</a><button class="btn ghost" onclick="closeModal('admin')">Đóng</button>`);
   $$('#admin .adm-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === tab); b.onclick = () => { if (b.dataset.t !== tab) CADM.hist.push(tab); renderCityAdmin(b.dataset.t); }; });
   $('#admin')._back = () => { if (tab === 'live' && typeof theBack === 'function' && theBack()) return true; const t = CADM.hist.pop(); if (!t) return false; renderCityAdmin(t); return true; }; // ◀: về thẻ trước
   $('#cadmHelp').innerHTML = huongDan(tab);
@@ -170,19 +170,21 @@ async function cRes(box, { SUP, S, schSel }) {
     <select class="sel" id="fM">${opt('ALL', 'Mọi chế độ', CADM.f.mode)}${opt('test', 'Kiểm tra', CADM.f.mode)}${opt('practice', 'Luyện tập', CADM.f.mode)}${opt('card', 'Chấm thẻ ABCD', CADM.f.mode)}</select>
     <select class="sel" id="fL">${opt('ALL', 'Mọi lớp', CADM.f.lop)}${uniq('lop').map(v => opt(v, 'Lớp ' + v, CADM.f.lop)).join('')}</select>
     <select class="sel" id="fS">${opt('ALL', 'Mọi trường', CADM.f.truong)}${uniq('truong').map(v => opt(v, v, CADM.f.truong)).join('')}</select>
+    <select class="sel" id="fD">${opt('ALL', 'Mọi học sinh', CADM.f.dt)}${opt('ds', 'Có trong danh sách', CADM.f.dt)}${opt('td', '🙋 Thí sinh tự do', CADM.f.dt)}</select>
     <select class="sel" id="fO">${[['timeDesc', 'Nộp gần nhất'], ['timeAsc', 'Nộp sớm nhất'], ['scoreDesc', 'Điểm cao → thấp'], ['scoreAsc', 'Điểm thấp → cao'], ['lop', 'Theo lớp'], ['name', 'Theo tên']].map(([v, t]) => opt(v, t, CADM.sort)).join('')}</select></div>
     ${boLocHTML('cF', CADM.f)}
     <div class="row"><button class="btn main" id="crX">⬇ Excel</button><button class="btn ghost" id="crDel">🗑 Xoá đã chọn</button></div><div id="crThe"></div><div class="note" id="crSt"></div><div class="adm-wrap"><table class="adm-table" id="crT"></table></div>`;
   phienTheVe($('#crThe'), async () => { const L = await LIVE.list().catch(() => []); return L.length ? L : store.get(LS_CHIST, []); }, () => cRes(box, arguments[1]), async s => { await cardRosterFor(s); return s; });
   const ln = n => { const p = String(n).trim().split(' '); return p[p.length - 1] + ' ' + n; }, cmp = (x, y) => String(x).localeCompare(String(y), 'vi', { numeric: true });
-  const list = () => all.filter(r => (CADM.f.topic === 'ALL' || r.topic === CADM.f.topic) && (CADM.f.mode === 'ALL' || r.mode === CADM.f.mode) && (CADM.f.lop === 'ALL' || r.lop === CADM.f.lop) && (CADM.f.truong === 'ALL' || r.truong === CADM.f.truong) && khopBoLoc(r, CADM.f))
+  const list = () => all.filter(r => (CADM.f.topic === 'ALL' || r.topic === CADM.f.topic) && (CADM.f.mode === 'ALL' || r.mode === CADM.f.mode) && (CADM.f.lop === 'ALL' || r.lop === CADM.f.lop) && (CADM.f.truong === 'ALL' || r.truong === CADM.f.truong) && (CADM.f.dt === 'ALL' || !!r.free === (CADM.f.dt === 'td')) && khopBoLoc(r, CADM.f))
     .sort({ timeDesc: (x, y) => y.submitAt.localeCompare(x.submitAt), timeAsc: (x, y) => x.submitAt.localeCompare(y.submitAt), scoreDesc: (x, y) => y.score10 - x.score10 || x.dur - y.dur, scoreAsc: (x, y) => x.score10 - y.score10, lop: (x, y) => cmp(x.lop, y.lop) || cmp(ln(x.name), ln(y.name)), name: (x, y) => cmp(ln(x.name), ln(y.name)) }[CADM.sort] || sxSo(CADM.sort));
   const draw = () => {
     const a = list();
     const t = a.filter(r => !r.khongTinh);
-    $('#crSt').textContent = a.length ? `${a.length} bài${a.length > t.length ? ' (' + (a.length - t.length) + ' bài tự do không tính điểm)' : ''} · ` + (t.length ? `Điểm TB (thang 10): ${vn1(r1(t.reduce((s, r) => s + (+r.score10 || 0), 0) / t.length))}` : 'Không có bài tính điểm') : 'Chưa có kết quả.';
+    const dem = b => new Set(b.map(r => [norm(r.name), norm(r.sbd), norm(r.lop), norm(r.truong)].join('|'))).size, td = dem(a.filter(r => r.free));
+    $('#crSt').textContent = a.length ? `👥 ${dem(a)} học sinh đã làm${td ? ' (có ' + td + ' thí sinh tự do)' : ''} · ${a.length} bài${a.length > t.length ? ' (' + (a.length - t.length) + ' bài tự do không tính điểm)' : ''} · ` + (t.length ? `Điểm TB (thang 10): ${vn1(r1(t.reduce((s, r) => s + (+r.score10 || 0), 0) / t.length))}` : 'Không có bài tính điểm') : 'Chưa có kết quả.';
     $('#crT').innerHTML = `<thead><tr><th><input type="checkbox" id="crAll" ${a.length && a.every(r => CADM.sel.has(r.id)) ? 'checked' : ''}></th><th>STT</th><th>Họ và tên</th><th>SBD</th><th>Lớp</th><th>Trường</th><th>Đề</th><th>Chế độ</th><th>Thang 10</th><th>TA</th><th>Thời gian làm</th><th>Nộp lúc</th><th>Ghi chú</th><th></th></tr></thead><tbody>` +
-      a.map((r, i) => `<tr><td><input type="checkbox" data-id="${r.id}" ${CADM.sel.has(r.id) ? 'checked' : ''}></td><td>${i + 1}</td><td class="l">${esc(r.name)}</td><td>${esc(r.sbd)}</td><td>${esc(r.lop)}</td><td>${esc(r.truong)}</td><td>${esc(r.topicName)}</td><td>${MODE_VI[r.mode] || ''}</td><td><b>${vn1(r.score10)}</b></td><td>${r.enPts ? '🇬🇧 ' + vn1(r.enPts) : ''}</td><td>${fmtDur(r.dur)}</td><td>${fmtStamp(r.submitAt)}</td><td>${r.khongTinh ? '<b class="rv-no">' + MDT.NHAN + '</b> ' : ''}${r.auto === 'away' ? '<b class="rv-no">Tự thu (rời màn hình)</b>' : r.auto === 'time' ? 'Hết giờ' : ''}</td><td><button class="btn ghost sm" data-v="${r.id}">👁</button></td></tr>`).join('') + '</tbody>';
+      a.map((r, i) => `<tr><td><input type="checkbox" data-id="${r.id}" ${CADM.sel.has(r.id) ? 'checked' : ''}></td><td>${i + 1}</td><td class="l">${esc(r.name)}</td><td>${esc(r.sbd)}</td><td>${esc(r.lop)}</td><td>${esc(r.truong)}</td><td>${esc(r.topicName)}</td><td>${MODE_VI[r.mode] || ''}</td><td><b>${vn1(r.score10)}</b></td><td>${r.enPts ? '🇬🇧 ' + vn1(r.enPts) : ''}</td><td>${fmtDur(r.dur)}</td><td>${fmtStamp(r.submitAt)}</td><td>${r.free ? '🙋 Thí sinh tự do ' : ''}${r.khongTinh ? '<b class="rv-no">' + MDT.NHAN + '</b> ' : ''}${r.auto === 'away' ? '<b class="rv-no">Tự thu (rời màn hình)</b>' : r.auto === 'time' ? 'Hết giờ' : ''}</td><td><button class="btn ghost sm" data-v="${r.id}">👁</button></td></tr>`).join('') + '</tbody>';
     $$('#crT tbody input').forEach(c => c.onchange = () => c.checked ? CADM.sel.add(c.dataset.id) : CADM.sel.delete(c.dataset.id));
     sxGan('#crT', [null, 'stt', 'name', 'sbd', 'lop', 'truong', 'topicName', 'mode', 'score10', 'enPts', 'dur', 'submitAt'], CADM, '#fO', draw);
     $('#crAll').onchange = e => { a.forEach(r => e.target.checked ? CADM.sel.add(r.id) : CADM.sel.delete(r.id)); draw(); };
@@ -190,13 +192,13 @@ async function cRes(box, { SUP, S, schSel }) {
       try { if (/^EX_/.test(r.topic) && !BANKS[r.topic]) { const m = await CITY.get('exams/' + r.topic.slice(3)); installExam(m || { _id: r.topic.slice(3), title: r.topicName }, await CITY.examBank(r.topic.slice(3))); } modal('rvBox', '👁 ' + esc(r.name) + ' – ' + vn1(r.score10) + ' điểm', reviewHTML(r, 'vi'), `<button class="btn main" onclick="closeModal('rvBox')">Đóng</button>`); } catch (e) { toast('✘ ' + e.message); } });
   };
   draw(); boLocGan('cF', CADM.f, () => { CADM.sel.clear(); draw(); });
-  [['#fT', 'topic'], ['#fM', 'mode'], ['#fL', 'lop'], ['#fS', 'truong']].forEach(([id, k]) => $(id).onchange = e => { CADM.f[k] = e.target.value; CADM.sel.clear(); draw(); });
+  [['#fT', 'topic'], ['#fM', 'mode'], ['#fL', 'lop'], ['#fS', 'truong'], ['#fD', 'dt']].forEach(([id, k]) => $(id).onchange = e => { CADM.f[k] = e.target.value; CADM.sel.clear(); draw(); });
   $('#fO').onchange = e => { CADM.sort = e.target.value; draw(); };
   $('#crX').onclick = () => { const a = list(); if (!a.length) return toast('Chưa có kết quả'); const now = new Date();
     download(buildXlsx({ name: 'KetQua', title: 'BẢNG KẾT QUẢ – ' + (CADM.sch === 'ALL' ? 'TOÀN THÀNH PHỐ' : CITY.schoolName(CADM.sch === 'ALL' ? CITY.school() : CADM.sch).toUpperCase()), sub: ['Kết xuất lúc ' + fmtStamp(now.toISOString())],
       head: ['STT', 'Họ và tên', 'Số báo danh', 'Lớp', 'Trường', 'Đề', 'Chế độ', 'Phần I', 'Phần II', 'Phần III', 'Tổng điểm', 'Quy đổi thang 10', 'Điểm phần tiếng Anh (thang 10)', 'Thời gian làm bài', 'Bắt đầu', 'Nộp bài', 'Số lần cảnh báo', 'Ghi chú'],
       widths: [6, 26, 12, 8, 24, 28, 11, 9, 9, 9, 9, 11, 12, 16, 22, 22, 10, 24],
-      rows: a.map((r, i) => [i + 1, r.name, r.sbd, r.lop, r.truong, r.topicName, MODE_VI[r.mode] || '', r2(r.p1), r2(r.p2), r2(r.p3), r2(r.score), r1(r.score10), r.enPts ? r1(r.enPts) : '', fmtDur(r.dur), fmtStamp(r.startAt), fmtStamp(r.submitAt), r.warns || 0, [r.khongTinh ? MDT.NHAN : '', r.auto === 'away' ? 'Tự thu bài do rời màn hình' : r.auto === 'time' ? 'Hết giờ' : ''].filter(Boolean).join('; ')])
+      rows: a.map((r, i) => [i + 1, r.name, r.sbd, r.lop, r.truong, r.topicName, MODE_VI[r.mode] || '', r2(r.p1), r2(r.p2), r2(r.p3), r2(r.score), r1(r.score10), r.enPts ? r1(r.enPts) : '', fmtDur(r.dur), fmtStamp(r.startAt), fmtStamp(r.submitAt), r.warns || 0, [r.free ? 'Thí sinh tự do' : '', r.khongTinh ? MDT.NHAN : '', r.auto === 'away' ? 'Tự thu bài do rời màn hình' : r.auto === 'time' ? 'Hết giờ' : ''].filter(Boolean).join('; ')])
     }), `KetQua_${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}.xlsx`); };
   $('#crDel').onclick = async () => {
     const ids = [...CADM.sel]; if (!ids.length) return toast('Chưa chọn bài nào');

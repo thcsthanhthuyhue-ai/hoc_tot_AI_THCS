@@ -5,7 +5,7 @@
    - Tự gắn vào mọi ô chọn có từ 8 lựa chọn trở lên (và các ô trong danh sách ID_LUON_TIM).
    ===================================================================== */
 const ID_LUON_TIM = ['zSch', 'rSch', 'rName', 'emS', 'aTruong', 'fS', 'fO', 'caF', 'kTopic', 'uTopic', 'sTopic', 'aTopic', 'aLop'];
-const chuanHoa = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const chuanHoa = s => String(s || '').normalize('NFD').replace(/[̀-ͯ​-‍﻿­]/g, '').replace(/[ðÐ]/g, 'd').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 /* Điểm khớp: -1 = không khớp; càng cao càng phù hợp (ưu tiên từ bắt đầu bằng chữ đã gõ, đúng thứ tự) */
 function diemKhop(text, q) {
   const t = chuanHoa(text), toks = chuanHoa(q).split(' ').filter(Boolean);
@@ -20,6 +20,14 @@ function diemKhop(text, q) {
   return sc;
 }
 const khopTu = (text, q) => diemKhop(text, q) >= 0;
+/* Tìm học sinh theo tên, số báo danh, lớp (không cần dấu, không cần đủ chữ).
+   Trả về MỌI em khớp: em đúng thứ tự chữ đã gõ đứng trước, rồi theo lớp, theo tên. */
+function timHocSinh(ds, q, lop) {
+  const so = (a, b) => String(a || '').localeCompare(String(b || ''), 'vi', { numeric: true }), dau = chuanHoa(q);
+  return ds.filter(s => !lop || s.lop === lop).map(s => ({ s, k: diemKhop(s.name + ' ' + (s.lop || '') + ' ' + (s.sbd || ''), q) + (dau && (chuanHoa(s.name) + ' ').startsWith(dau + ' ') ? 3 : 0) }))
+    .filter(x => x.k >= 0).sort((a, b) => b.k - a.k || so(a.s.lop, b.s.lop) || so(a.s.name, b.s.name)).map(x => x.s);
+}
+const HS_GOI_Y = 3000; // số em hiện tối đa trong khung gợi ý (cuộn để xem); đủ cho cả trường
 
 function ganTimKiem(sel) {
   if (sel.dataset.cbx) return; sel.dataset.cbx = '1';

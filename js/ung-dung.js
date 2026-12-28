@@ -8,8 +8,9 @@ async function cityStart(mode, topic) {
   const st = store.get('HTAI_city_student', {}); // nhớ trường đã chọn trên máy này
   let preset = null;
   if (topic && /^EX_/.test(topic)) { preset = await CITY.get('exams/' + topic.slice(3)).catch(() => null); }
-  const body = `<div class="form-grid"><label>🏫 Trường của em<select id="zSch"><option value="">⏳ Đang tải danh sách trường…</option></select></label><label>${ui('lang')}<select id="sLang" class="langsel"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="fr">Français</option></select></label></div>
-    <div id="zWho" hidden><div class="ac"><label class="lblb">${ui('name')}<input id="sName" autocomplete="off" placeholder="Gõ họ và tên đệm, ví dụ: Nguyễn Văn"></label><div class="sugg" id="sSugg"></div></div>
+  const body = `<div class="zvai" id="zVai"><button type="button" data-v="ds"><b>🎓 Học sinh có trong danh sách</b><small>Chọn trường rồi chọn đúng tên em</small></button><button type="button" data-v="td"><b>🙋 Thí sinh tự do</b><small>Chưa có tên trong danh sách: tự gõ họ tên, vẫn làm bài được</small></button></div>
+    <div class="form-grid"><label>🏫 Trường của em<select id="zSch"><option value="">⏳ Đang tải danh sách trường…</option></select></label><label>${ui('lang')}<select id="sLang" class="langsel"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="fr">Français</option></select></label></div>
+    <div id="zWho" hidden><div class="form-grid one" id="zLopL" hidden><label>Lớp của em (chọn lớp để tìm nhanh)<select id="zLop"></select></label></div><div class="ac"><label class="lblb">${ui('name')}<input id="sName" autocomplete="off" placeholder="Gõ họ và tên đệm, ví dụ: Nguyễn Văn"></label><div class="sugg" id="sSugg"></div></div>
       <div class="form-grid"><label>${ui('sbd')}<input id="sSbd" autocomplete="off"></label><label>${ui('lop')}<input id="sLop" autocomplete="off"></label></div><div class="form-grid one" id="zTrL" hidden><label>${ui('truong')}<input id="sTruong" autocomplete="off"></label></div><p class="note" id="sNote"></p></div>
     <div id="zExam" hidden><h3 class="zh">📚 Chọn đề</h3><input class="inp zq" type="search" id="zQ" autocomplete="off" placeholder="🔎 Tìm đề: gõ vài chữ của tên đề, môn, lớp, giáo viên…"><div class="row zf" id="zFil"></div><div id="zList" class="zlist"></div></div>
     ${mode === 'test' ? `<div class="rules"><h3>📜 ${ui('rulesTitle')}</h3><div id="zRules">${ui('rules', { g: SET.graceSec, m: SET.testMinutes })}</div><p class="dnd">${ui('dndHow')} <button class="btn ghost sm" id="zLock">📘 Cách khoá máy khi làm bài</button></p><label class="chk strong"><input type="checkbox" id="sAgree"> ${ui('dndCheck')}</label></div>` : ''}
@@ -18,33 +19,42 @@ async function cityStart(mode, topic) {
   $('#sLang').value = LANG; $('#sLang').onchange = e => setLang(e.target.value);
   if ($('#zLock')) $('#zLock').onclick = () => lockGuide();
   let S = [], loiDs = null; try { S = await CITY.schools(); } catch (e) { loiDs = e; feedback($('#sFb'), 'bad', '✘ Không tải được danh sách trường. ' + esc(CITY.loiDe(e)) + (mode === 'practice' ? '<br>👉 Em vẫn luyện tập được ngay: đã tự chọn <b>🙋 Thí sinh tự do</b> (bài luyện tập dùng câu hỏi có sẵn trong phần mềm).' : '<br>👉 Em có thể chọn <b>🙋 Thí sinh tự do</b>, hoặc báo thầy cô.')); }
-  $('#zSch').innerHTML = `<option value="">– Chọn trường (${S.length}) –</option>` + S.map(s => `<option value="${esc(s._id)}">${esc(s.name)}</option>`).join('') + `<option value="${TSTD}">🙋 Thí sinh tự do</option>`;
+  $('#zSch').innerHTML = `<option value="">– Chọn trường (${S.length}) –</option>` + S.map(s => `<option value="${esc(s._id)}">${esc(s.name)}</option>`).join('') + `<option value="${TSTD}">✍️ Trường khác (tự gõ tên trường)</option>`;
+  let tuDo = !!st.td || st.sid === TSTD; // vai "Thí sinh tự do": chưa có tên trong danh sách của trường vẫn làm bài được
+  const veVai = () => $$('#zVai button').forEach(b => { const on = (b.dataset.v === 'td') === tuDo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const doiVai = async (td, ten) => { if (td === tuDo) return; tuDo = td; if (!td && $('#zSch').value === TSTD) $('#zSch').value = ''; veVai(); await onSchool(); if (ten) $('#sName').value = ten; };
   let roster = [], chosen = null, exams = [], pick = null;
   const fill = s => { chosen = s; $('#sName').value = s.name; $('#sSbd').value = s.sbd; $('#sLop').value = s.lop; $('#sSugg').innerHTML = ''; renderExams(); };
   const lock = on => ['#sSbd', '#sLop'].forEach(id => { $(id).readOnly = on; $(id).classList.toggle('ro', on); });
   async function onSchool() {
-    const sid = $('#zSch').value; chosen = null; ['#sName', '#sSbd', '#sLop'].forEach(i => $(i).value = ''); $('#zWho').hidden = !sid; $('#zExam').hidden = !sid; if (!sid) return;
-    store.set('HTAI_city_student', { sid });
-    const free = sid === TSTD; $('#zTrL').hidden = !free; lock(!free);
-    if (free) { roster = []; $('#sNote').textContent = 'Thí sinh tự do: nhập đầy đủ họ tên, số báo danh (nếu không có ghi 0), lớp, trường.'; }
+    const sid = $('#zSch').value; if (sid === TSTD && !tuDo) { tuDo = true; veVai(); } $('#sSugg').innerHTML = ''; chosen = null; ['#sName', '#sSbd', '#sLop'].forEach(i => $(i).value = ''); $('#zWho').hidden = !sid; $('#zExam').hidden = !sid; if (!sid) return;
+    store.set('HTAI_city_student', { sid, td: tuDo });
+    const free = tuDo; $('#zTrL').hidden = sid !== TSTD; lock(!free); $('#zLopL').hidden = true;
+    if (free) { roster = []; $('#sNote').textContent = '🙋 Thí sinh tự do: em tự gõ họ tên, lớp' + (sid === TSTD ? ', trường' : '') + '. Không có số báo danh thì để trống.'; }
     else { $('#sNote').textContent = '⏳ Đang tải danh sách học sinh…'; roster = await CITY.roster(sid).catch(() => []);
-      if (!roster.length) { lock(false); $('#sNote').textContent = 'Trường chưa có danh sách học sinh – em nhập họ tên, số báo danh, lớp.'; } else $('#sNote').textContent = `Gõ họ và tên đệm rồi chọn đúng tên em trong danh sách (${roster.length} học sinh).`; }
+      if (!roster.length) { lock(false); $('#sNote').textContent = 'Trường chưa có danh sách học sinh – em nhập họ tên, số báo danh, lớp.'; } else $('#sNote').textContent = `Gõ họ và tên đệm rồi chọn đúng tên em trong danh sách (${roster.length} học sinh).`;
+      const lops = [...new Set(roster.map(s => s.lop).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true }));
+      $('#zLop').innerHTML = '<option value="">Tất cả các lớp</option>' + lops.map(l => `<option value="${esc(l)}">Lớp ${esc(l)}</option>`).join(''); $('#zLopL').hidden = $('#zSch').value !== sid || tuDo !== free || !lops.length; }
     exams = await CITY.exams(free ? null : sid).catch(() => []); exams = exams.filter(e => e.open !== false);
+    if ($('#zSch').value !== sid || tuDo !== free) return; // em đã đổi lựa chọn trong lúc tải
+    F.sch = free && exams.some(e => e.school === sid) ? sid : 'ALL';
     renderExams();
   }
-  $('#zSch').onchange = onSchool;
+  $('#zSch').onchange = onSchool; veVai(); $$('#zVai button').forEach(b => b.onclick = () => doiVai(b.dataset.v === 'td'));
   if (loiDs && mode === 'practice') { $('#zSch').value = TSTD; onSchool(); }
   $('#zQ').oninput = () => locDanhSach($('#zQ'), $$('#zList .zex'));
   $('#sName').oninput = () => {
     chosen = null; if (!roster.length) return; ['#sSbd', '#sLop'].forEach(i => $(i).value = '');
-    const q = norm($('#sName').value); if (q.length < 2) { $('#sSugg').innerHTML = ''; return; }
-    const hits = roster.map(s => ({ s, k: diemKhop(s.name + ' ' + (s.lop || ''), $('#sName').value) })).filter(x => x.k >= 0).sort((a, b) => b.k - a.k).map(x => x.s).slice(0, 15);
-    $('#sSugg').innerHTML = hits.length ? hits.map(s => `<div data-i="${roster.indexOf(s)}"><b>${esc(s.name)}</b><small>${ui('lop')} ${esc(s.lop)} · ${ui('sbd')} ${esc(s.sbd)}</small></div>`).join('') : `<p class="warn">${ui('notFound')}</p>`;
+    const q = $('#sName').value, lop = $('#zLop').value; if (norm(q).length < 2 && !lop) { $('#sSugg').innerHTML = ''; return; }
+    const het = timHocSinh(roster, q, lop), hits = het.slice(0, HS_GOI_Y);
+    $('#sSugg').innerHTML = hits.length ? `<p class="dem">${het.length} em khớp${het.length > hits.length ? `, đang hiện ${hits.length} em đầu. Chọn lớp hoặc gõ thêm tên` : het.length > 5 ? '. Kéo xuống để xem hết' : ''}</p>` + hits.map(s => `<div data-i="${roster.indexOf(s)}"><b>${esc(s.name)}</b><small>${ui('lop')} ${esc(s.lop)} · ${ui('sbd')} ${esc(s.sbd)}</small></div>`).join('') : `<p class="warn">${ui('notFound')}</p>`;
+    $('#sSugg').insertAdjacentHTML('beforeend', '<button type="button" class="btn sm" id="sTd">🙋 Không có tên em? Vào bằng Thí sinh tự do</button>'); $('#sTd').onclick = () => doiVai(true, $('#sName').value);
     $$('#sSugg div').forEach(d => d.onclick = () => fill(roster[+d.dataset.i]));
   };
-  const F = { mine: true };
+  $('#zLop').onchange = () => { $('#sName').value = ''; $('#sName').oninput(); };
+  const F = { sch: 'ALL', mine: true };
   function renderExams() {
-    const sid = $('#zSch').value, free = sid === TSTD, lop = $('#sLop').value.trim(), grade = (lop.match(/\d/) || [''])[0];
+    const sid = $('#zSch').value, free = tuDo, lop = $('#sLop').value.trim(), grade = (lop.match(/\d/) || [''])[0];
     $('#zFil').innerHTML =
       (!free && lop ? `<label class="chk"><input type="checkbox" id="zMine" ${F.mine ? 'checked' : ''}> Chỉ đề của lớp ${esc(lop)}</label>` : '');
     if ($('#zMine')) $('#zMine').onchange = e => { F.mine = e.target.checked; renderExams(); };
@@ -65,11 +75,11 @@ async function cityStart(mode, topic) {
   if (preset) { $('#zSch').value = st.sid && (st.sid === preset.school || st.sid === TSTD) ? st.sid : preset.school; } else if (st.sid) $('#zSch').value = st.sid;
   if ($('#zSch').value) await onSchool();
   $('#sGo').onclick = async () => {
-    const sid = $('#zSch').value, free = sid === TSTD;
-    if (!sid) return feedback($('#sFb'), 'bad', 'Em hãy chọn trường (hoặc Thí sinh tự do).');
-    const info = { name: $('#sName').value.trim().replace(/\s+/g, ' '), sbd: $('#sSbd').value.trim(), lop: $('#sLop').value.trim(), truong: free ? $('#sTruong').value.trim() : CITY.schoolName(sid, S), schoolId: free ? TSTD : sid, free };
-    if (!free && roster.length && !chosen) return feedback($('#sFb'), 'bad', ui('pickFromList'));
-    if (!info.name || !info.sbd || !info.lop || !info.truong) return feedback($('#sFb'), 'bad', ui('fillAll'));
+    const sid = $('#zSch').value, free = tuDo;
+    if (!sid) return feedback($('#sFb'), 'bad', 'Em hãy chọn trường. Không thấy trường của em thì chọn “Trường khác” ở cuối danh sách.');
+    const info = { name: $('#sName').value.trim().replace(/\s+/g, ' '), sbd: $('#sSbd').value.trim() || (free ? '0' : ''), lop: $('#sLop').value.trim(), truong: sid === TSTD ? $('#sTruong').value.trim() : CITY.schoolName(sid, S), schoolId: sid, free }; // thí sinh tự do chọn trường nào thì giáo viên trường đó xem được kết quả
+    if (!free && roster.length && !chosen) return feedback($('#sFb'), 'bad', ui('pickFromList') + ' Chưa có tên trong danh sách thì bấm <b>🙋 Thí sinh tự do</b> ở trên.');
+    if (!info.name || !info.sbd || !info.lop || !info.truong) return feedback($('#sFb'), 'bad', free ? 'Em hãy nhập đủ họ tên, lớp, trường.' : ui('fillAll'));
     if (mode === 'test' && !$('#sAgree').checked) return feedback($('#sFb'), 'bad', ui('mustAgree'));
     if (!pick) return feedback($('#sFb'), 'bad', 'Em hãy chọn một đề.');
     let cfg = null;
@@ -437,13 +447,13 @@ async function openStart(mode, topic) {
     chosen = null; if ($('#sFree').checked) return;
     ['#sSbd', '#sLop', '#sTruong'].forEach(id => $(id).value = '');
     const q = norm($('#sName').value); if (q.length < 2) { $('#sSugg').innerHTML = ''; return; }
-    const hits = roster.filter(s => norm(s.name).includes(q)).slice(0, 12);
+    const hits = timHocSinh(roster, $('#sName').value).slice(0, HS_GOI_Y);
     $('#sSugg').innerHTML = hits.length ? hits.map((s, i) => `<div data-i="${roster.indexOf(s)}"><b>${esc(s.name)}</b><small>${ui('lop')} ${esc(s.lop)} · ${ui('sbd')} ${esc(s.sbd)} · ${esc(s.truong)}</small></div>`).join('') : `<p class="warn">${ui('notFound')}</p>`;
     $$('#sSugg div').forEach(d => d.onclick = () => { const s = roster[+d.dataset.i]; chosen = s; $('#sName').value = s.name; $('#sSbd').value = s.sbd; $('#sLop').value = s.lop; $('#sTruong').value = s.truong; $('#sSugg').innerHTML = ''; });
   };
   if (mode === 'test') { const sync = () => { $('#sGo').disabled = !$('#sAgree').checked; $('#sGo').title = $('#sAgree').checked ? '' : ui('mustAgree'); }; $('#sAgree').onchange = sync; sync(); }
   $('#sGo').onclick = async () => {
-    const info = { name: $('#sName').value.trim().replace(/\s+/g, ' '), sbd: $('#sSbd').value.trim(), lop: $('#sLop').value.trim(), truong: $('#sTruong').value.trim(), free: $('#sFree').checked };
+    const info = { name: $('#sName').value.trim().replace(/\s+/g, ' '), sbd: $('#sSbd').value.trim(), lop: $('#sLop').value.trim(), truong: $('#sTruong').value.trim(), free: $('#sFree').checked }; if (info.free && !info.sbd) info.sbd = '0';
     if (!info.free && !chosen) return feedback($('#sFb'), 'bad', ui('pickFromList'));
     if (!info.name || !info.sbd || !info.lop || !info.truong) return feedback($('#sFb'), 'bad', ui('fillAll'));
     if (mode === 'test' && !$('#sAgree').checked) return feedback($('#sFb'), 'bad', ui('mustAgree'));

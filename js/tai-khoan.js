@@ -1,12 +1,12 @@
 /* ================== QUẢN TRỊ HAI LỚP MẬT KHẨU – Học tốt AI THCS ==================
    Lớp 1 (vòng ngoài): một mật khẩu chung cho người được xem – CHỈ XEM và TẢI XUỐNG (danh sách, kết quả),
-     không xoá, không thay đổi. Mã nguồn chỉ chứa MÃ BĂM PBKDF2-SHA256 (310 000 vòng, có muối), không chứa mật khẩu.
+     không xoá, không thay đổi. Mã nguồn chỉ chứa MÃ BĂM PBKDF2-SHA256 (có muối), không chứa mật khẩu.
    Lớp 2 (cao cấp): tài khoản giáo viên đăng ký bằng EMAIL + mật khẩu riêng, phải được QUẢN TRỊ phê duyệt.
      – Chế độ một máy: tài khoản lưu trên máy (mã băm); tài khoản đầu tiên là quản trị chính của máy, duyệt các tài khoản sau.
      – Chế độ thành phố (Firebase): dùng tài khoản email của Firebase; quản trị tổng phê duyệt; quy tắc máy chủ tách dữ liệu
        theo trường và theo giáo viên.
    Giáo viên chỉ xem kết quả của mình và của học sinh trường mình; quản trị chính xem được tất cả. */
-const OUTER = { s: '91d8fe4d43e7467bcd5a940f44c01b09', i: 310000, h: '9a5c50b2fc598dd37c42f161957a412b36b15763b8a6622c04738e00cc32f49e' };
+const OUTER = { s: 'f94c5fa484be0d0fce1e4e4102714607', i: 600000, h: '795f36540d46eead964791878457a15f773125f97cd5658c8dfa480eb9b7a860' };
 const LS_TK = 'HTAI_THCS_taikhoan';
 let ADMIN_LV = 0;          // 0: chưa vào · 1: chỉ xem (mật khẩu vòng ngoài) · 2: cao cấp (tài khoản giáo viên đã duyệt)
 let GVU = null;            // tài khoản giáo viên đang đăng nhập (chế độ một máy)
