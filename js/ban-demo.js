@@ -1,7 +1,8 @@
 /* =====================================================================
    TÀI KHOẢN DEMO CHO BAN GIÁM KHẢO – mở đủ quyền Học sinh, Giáo viên, Quản trị
    Bản demo chạy trên DỮ LIỆU MẪU nằm ngay trong trình duyệt đang mở:
-     – mọi lệnh gọi Firebase được trả lời bởi kho giả lập ở dưới, KHÔNG gửi gì lên máy chủ thật;
+     – mọi lệnh gọi Firebase được trả lời bởi kho giả lập ở dưới, KHÔNG ghi gì lên máy chủ thật
+       (chỉ đọc con số lượt truy cập);
      – dữ liệu lưu của trang được tách riêng (tiền tố DEMO:), không lẫn với tài khoản thật trên máy.
    File này nạp NGAY SAU js/cau-hinh.js. Mật khẩu chỉ lưu dạng mã băm; đổi mật khẩu = thay DEMO_TK.
    ===================================================================== */
@@ -15,6 +16,7 @@ if (window.DEMO) (() => {
   const ten = k => k === DEMO_CO ? k : P + k;
   SP.getItem = function (k) { return g.call(this, ten(k)); }; SP.setItem = function (k, v) { return s.call(this, ten(k), v); }; SP.removeItem = function (k) { return r.call(this, ten(k)); };
   window.DEMO_XOA = () => [localStorage, sessionStorage].forEach(o => { const K = []; for (let i = 0; i < o.length; i++) K.push(o.key(i)); K.filter(k => k.startsWith(P)).forEach(k => r.call(o, k)); });
+  const FB_THAT = Object.assign({}, APP_CFG.fb); // chỉ dùng để ĐỌC số lượt truy cập thật
   APP_CFG.fb = { apiKey: 'demo', projectId: 'demo', super: 'giamkhao@demo.vn' }; APP_CFG.backend = 'firebase';
   /* ---- kho dữ liệu giả lập (cùng cách trả lời với Firestore) ---- */
   let DB = {}, dem = 0, hen = null; try { DB = JSON.parse(localStorage.getItem('db') || '{}'); } catch (_) {}
@@ -42,8 +44,25 @@ if (window.DEMO) (() => {
     return loi(400, 'INVALID_ARGUMENT');
   }
   const that = window.fetch.bind(window);
+  /* Ngoại lệ duy nhất có gọi máy chủ thật: ĐỌC số lượt truy cập, để giám khảo thấy số thật. Không ghi, không làm tăng bộ đếm. */
+  let luotTok = '';
+  async function luotThat() {
+    const js = (c, j) => new Response(JSON.stringify(j), { status: c, headers: { 'Content-Type': 'application/json' } });
+    try {
+      if (!luotTok) luotTok = g.call(sessionStorage, 'HTAI_demo_tok') || '';
+      const doc = () => that(`https://firestore.googleapis.com/v1/projects/${FB_THAT.projectId}/databases/(default)/documents/stats/ai_visits`, { headers: { Authorization: 'Bearer ' + luotTok } });
+      let r = luotTok ? await doc() : null;
+      if (!r || r.status === 401 || r.status === 403) {
+        const a = await that('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FB_THAT.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"returnSecureToken":true}' });
+        luotTok = (await a.json()).idToken || ''; s.call(sessionStorage, 'HTAI_demo_tok', luotTok); r = await doc();
+      }
+      return r.ok ? js(200, await r.json()) : js(503, { error: { message: 'UNAVAILABLE' } });
+    } catch (_) { return js(503, { error: { message: 'UNAVAILABLE' } }); }
+  }
   window.fetch = async (url, opt = {}) => { const h = String(url && url.url || url);
     if (!/^https:\/\/[\w.-]*googleapis\.com\//.test(h)) return that(url, opt);
+    if (/\/documents\/stats\/ai_visits(\?|$)/.test(h)) return luotThat();
+    if (/:commit$/.test(h) && /stats\/ai_visits/.test(opt.body || '')) return new Response('{}', { status: 200 }); // vào demo không tính là một lượt
     await new Promise(z => setTimeout(z, 60 + Math.random() * 90)); let kq; try { kq = traLoi((opt.method || 'GET').toUpperCase(), h, opt.body); } catch (e) { kq = [500, { error: { message: 'Demo: ' + e.message } }]; }
     return new Response(JSON.stringify(kq[1]), { status: kq[0], headers: { 'Content-Type': 'application/json' } }); };
 })();

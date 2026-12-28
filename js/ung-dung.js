@@ -1285,7 +1285,7 @@ service cloud.firestore {
 window.khoiDong = async () => {
   LANG = store.get(LS_LANG, 'vi'); setLang(LANG);
   $('#btnHome').onclick = goHome; $('#btnPractice').onclick = () => openStart('practice', CUR_TOPIC);
-  $('#btnTest').onclick = () => openStart('test', CUR_TOPIC); $('#btnHelp').onclick = openHelp; $('#btnAdmin').onclick = openAdmin;
+  $('#btnTest').onclick = () => openStart('test', CUR_TOPIC); $('#btnHelp').onclick = openHelp; $('#btnAdmin').onclick = () => openAdmin();
   $('#hdVisits').onclick = showVisits; $('#btnMute').onclick = () => { MUTE = !MUTE; store.set(LS_MUTE, MUTE); renderChrome(); if (!MUTE) ping(); };
   $('#hdLang').onchange = e => setLang(e.target.value);
   $('#labBack').onclick = goHome;

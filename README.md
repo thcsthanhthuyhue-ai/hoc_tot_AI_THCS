@@ -30,7 +30,7 @@ Mỗi phiên là một tài liệu Firestore `live/AI_…`. Máy tính ghi trạ
 
 ## Tài khoản demo cho ban giám khảo (`js/ban-demo.js`)
 
-Mở địa chỉ phần mềm thêm `#giamkhao`, hoặc bấm nút *Ban giám khảo* ở cuối trang chủ. Demo có đủ quyền Học sinh, Giáo viên, Quản trị trên dữ liệu mẫu lưu trong trình duyệt; không đọc, không ghi máy chủ thật. Mật khẩu do nhóm tác giả cung cấp, kho này chỉ lưu mã băm.
+Mở địa chỉ phần mềm thêm `#giamkhao`, hoặc bấm nút *Ban giám khảo* ở cuối trang chủ. Demo có đủ quyền Học sinh, Giáo viên, Quản trị trên dữ liệu mẫu lưu trong trình duyệt; không ghi máy chủ thật, chỉ đọc con số lượt truy cập. Mật khẩu do nhóm tác giả cung cấp, kho này chỉ lưu mã băm.
 
 ## Firebase
 
