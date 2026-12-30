@@ -14,19 +14,19 @@
 <link rel="icon" href="icon-192.png">
 <title>Học tốt AI THCS</title>
 <meta name="description" content="Tạo thẻ tương tác và phần mềm Học tốt AI THCS để hỗ trợ học tập nội dung Trí tuệ nhân tạo cấp THCS – Trường THCS Thanh Thủy, Thành phố Huế">
-<link rel="stylesheet" href="css/app.css?v=20261229a">
-<link rel="stylesheet" href="css/the-ai.css?v=20261229a">
+<link rel="stylesheet" href="css/app.css?v=20261230a">
+<link rel="stylesheet" href="css/the-ai.css?v=20261230a">
 </head>
-<body>
+<body class="gvapp">
 <header class="app">
-  <div class="brand"><div class="logo">AI<br>🌸</div><div><h1 id="hdTitle">HỌC TỐT AI THCS</h1><p id="hdSub"></p></div></div>
+  <div class="brand"><div class="logo">AI<br>🌸</div><div><h1 id="hdTitle">HỌC TỐT AI THCS</h1><p id="hdSub">Trí tuệ nhân tạo lớp 6 – 7 – 8 – 9 · Khám phá – Luyện tập – Kiểm tra – Rung chuông vàng – Song ngữ</p></div></div>
   <div class="tools">
-    <button id="btnHome">🏠</button><button id="btnPractice">📝</button><button id="btnTest">🧪</button>
-    <button id="btnHelp">❓</button><button id="btnAdmin">🔐</button><button id="hdVisits">👁 …</button><button id="btnMute">🔊</button>
+    <button id="btnHome">🏠 <span class="hide-sm">Trang chủ</span></button><button id="btnPractice">📝 Luyện tập</button><button id="btnTest">🧪 Kiểm tra</button>
+    <button id="btnHelp">❓ <span class="hide-sm">Hướng dẫn</span></button><button id="btnAdmin">🔐 <span class="hide-sm">Quản trị</span></button><button id="hdVisits">👁 …</button><button id="btnMute" title="Âm thanh">🔊</button>
     <select id="hdLang" class="langsel" aria-label="Ngôn ngữ / Language / Langue"><option value="vi">🇻🇳 Tiếng Việt</option><option value="en">🇬🇧 English</option><option value="fr">🇫🇷 Français</option></select>
   </div>
 </header>
-<main id="home"></main>
+<main id="home"><div class="gvhome"><div class="card instbox"><b>📲 Cài app "Chấm thẻ AI" lên điện thoại</b><p>Trên Android: bấm nút bên dưới, hoặc menu <b>⋮</b> của Chrome → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</p><button class="btn main" id="gvInst" hidden="">📲 Cài đặt ngay</button></div><div class="card"><p class="note" style="margin-top:0">Máy tính đang hiện mã QR của bài? Bấm nút này, <b>không dùng Zalo để quét</b>.</p><button class="btn warm gvTo" id="gvQR" style="width:100%;font-size:20px;padding:14px">📷 Quét mã QR trên máy tính</button></div><div class="card" id="gvPT" hidden=""><h2>📝 Chấm phiếu tô Huế Smart 7991</h2><p class="note">Chấm bài kiểm tra trên giấy. Bài khai trên máy tính (cùng tài khoản) tự hiện ở đây, không cần quét mã. Cũng tạo bài mới ngay trên điện thoại được.</p><button class="btn main gvTo" id="gvPhieu">📷 Vào chấm phiếu tô</button><div id="gvPTl"></div></div><div class="card"><h2>🪪 Chấm bằng thẻ A, B, C, D</h2><div id="gvBody"><p>Đăng nhập bằng tài khoản giáo viên để nhận các phiên chấm của trường.</p><button class="btn main" id="gvIn">🔐 Đăng nhập</button></div></div></div></main>
 <section id="labView" hidden=""><div class="labbar"><button id="labBack">◀ 🏠</button><h2 id="labTitle"></h2></div><iframe id="labFrame" title="Kiến thức – Hướng dẫn"></iframe></section>
 <footer class="credit" id="banQuyen">
   <b>Đề tài: Tạo thẻ tương tác và phần mềm Học tốt AI THCS để hỗ trợ học tập nội dung Trí tuệ nhân tạo cấp THCS</b><br>
@@ -35,22 +35,34 @@
     <span class="cr">Kiểm duyệt nội dung: <b> NGƯT. ThS. Lê Thanh Sơn (Chuyên viên Sở GD&ĐT), NGƯT. ThS. Nguyễn Thị Ánh Hà (THPT Nguyễn Trường Tộ);Thạc sĩ Nguyễn Văn Cần (THCS Thanh Thuỷ); Cử nhân tin học Lê Duy Anh Sơn (THCS Mỹ Thượng); Nhà giáo Phạm Văn Giáp (Phó HIệu trưởng THCS Phú Hồ); Nhà giáo Hồ Phúc Quang (Hiệu trưởng THCS Hùng Vương); Nhà giáo Lê Thị Lệ Mỹ (THCS Hùng Vương) </b></span><br>
   Trường THCS Thanh Thủy – Thành phố Huế
 </footer>
-<div id="bootMsg" style="text-align:center;padding:40px;color:#880e4f;font-weight:700">⏳ Đang tải phần mềm Thẻ tương tác AI…</div>
+<style>#bootMsg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:#fff;border:1px solid #ccc;border-radius:20px;padding:8px 18px;color:#6a1070;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.18);white-space:nowrap}#bootMsg.cho{background:#6a1070;color:#fff}</style><div id="bootMsg">⏳ Đang tải phần mềm Thẻ tương tác AI…</div>
 
 <!-- Nạp phần mềm: thư viện → cấu hình → các chương (theo js/danh-sach-chuong.js) → giao diện -->
-<script src="js/cau-hinh.js?v=20261229a"></script>
-<script src="js/ban-demo.js?v=20261229a"></script>
-<script src="js/danh-sach-chuong.js?v=20261229a"></script>
+<script src="js/cau-hinh.js?v=20261230a"></script>
+<script src="js/ban-demo.js?v=20261230a"></script>
+<script src="js/danh-sach-chuong.js?v=20261230a"></script>
 <script>
 (function () {
-  var V = '?v=20261229a'; // đổi số này khi cập nhật để máy học sinh tải bản mới
+  /* TRANG CHỜ: trang chủ hiện ngay từ file này. Bấm nút khi chưa nạp xong thì nhớ lại, nạp xong tự mở đúng nút đó */
+  var bam = '', cho = function (e) {
+    var n = e.target.closest && e.target.closest('button,[data-ot],[data-p],[data-x],[data-open]'), q = ''; if (!n) return; e.preventDefault(); e.stopPropagation();
+    if (n.id) q = '#' + n.id;
+    else { for (var j = 0; j < n.attributes.length; j++) { var a = n.attributes[j]; if (/^data-/.test(a.name)) q += '[' + a.name + '=' + JSON.stringify(a.value) + ']'; } if (q) q = '#home ' + q; }
+    bam = q; var m = document.getElementById('bootMsg'); if (m) { m.className = 'cho'; m.textContent = '⏳ Đang mở, chờ một chút…'; }
+  };
+  document.addEventListener('click', cho, true);
+  var V = '?v=20261230a'; // đổi số này khi cập nhật để máy học sinh tải bản mới
   var core = ['js/ma-the.js', 'js/thu-vien.js', 'js/tim-kiem.js', 'js/huong-dan.js', 'js/tro-choi.js', 'js/hinh-ai.js', 'js/khoi.js', 'js/danh-sach-truong.js'];
   var chap = (window.DS_CHUONG || []).map(function (d) { return d + '/du-lieu.js'; });
-  var app = ['js/de-giao-vien.js', 'js/lop-tuong-tac.js', 'js/ma-chuyen.js', 'js/quet-qr.js', 'js/phieu-to.js', 'js/phieu-mo-rong.js', 'js/ma-du-thi.js', 'js/thanh-pho.js', 'js/ung-dung.js', 'js/tai-khoan.js', 'js/truong-hoc.js', 'js/the-tuong-tac.js', 'js/nhieu-may.js', 'js/trang-chu.js', 'js/cai-dat.js'];
+  var app = ['js/de-giao-vien.js', 'js/lop-tuong-tac.js', 'js/ma-chuyen.js', 'js/quet-qr.js', 'js/chu-so.js', 'js/phieu-to.js', 'js/phieu-mo-rong.js', 'js/ma-du-thi.js', 'js/thanh-pho.js', 'js/ung-dung.js', 'js/tai-khoan.js', 'js/truong-hoc.js', 'js/the-tuong-tac.js', 'js/nhieu-may.js', 'js/trang-chu.js', 'js/cai-dat.js'];
   var list = core.concat(chap, app), i = 0;
+  /* tải TẤT CẢ các file cùng một lúc (vẫn chạy đúng thứ tự); trước đây file này xong mới tải file kia nên chờ rất lâu */
+  var truoc = list.slice();
+  ['lop6','lop7','lop8','lop9'].forEach(function (d) { ['/bai-1-6.js','/bai-7-12.js','/xong.js'].forEach(function (f) { truoc.push(d + f); }); });
+  truoc.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u + V; document.head.appendChild(l); });
   function next() {
     if (i >= list.length) {
-      var go = function () { var m = document.getElementById('bootMsg'); if (m) m.remove(); try { window.DEMO_SAU(); } catch (e) { console.error(e); } window.khoiDong(); };
+      var go = function () { var m = document.getElementById('bootMsg'); if (m) m.remove(); document.removeEventListener('click', cho, true); var y = window.scrollY; document.getElementById('home').innerHTML = ''; setTimeout(function () { if (y && !location.hash) window.scrollTo(0, y); }, 0); setTimeout(function () { if (!bam) return; try { var n = document.querySelector(bam); if (n) n.click(); } catch (_) {} }, 0); try { window.DEMO_SAU(); } catch (e) { console.error(e); } window.khoiDong(); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
       return;
     }

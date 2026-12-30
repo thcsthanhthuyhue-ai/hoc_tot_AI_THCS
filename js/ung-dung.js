@@ -1292,9 +1292,9 @@ window.khoiDong = async () => {
   try { installGV(store.get(LS_GV, null) || window.GV_BANK_EMB || null); } catch (_) { installGV(store.get(LS_GV, null)); }
   try { const er = window.ROSTER_EMB || []; if (Array.isArray(er) && er.length && !store.get(LS_ROSTER, []).length) store.set(LS_ROSTER, er); } catch (_) {}
   renderChrome();
-  countVisit(); loadSettings().then(renderChrome); loadRoster(); NET.flushOutbox();
+  countVisit(); loadSettings().then(renderChrome); setTimeout(() => { loadRoster(); NET.flushOutbox(); if (CITY.on()) CITY.schools().catch(() => {}); }, 1500); /* danh sách lớp, danh sách trường: để sau, phần nào bấm vào sẽ tự tải ngay */
   if (window.isSecureContext && location.protocol !== 'file:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  if (CITY.on()) { CITY.load(); CITY.schools().catch(() => {}); }
+  if (CITY.on()) { CITY.load(); }
   const prog = store.get(LS_PROG, null);
   if (prog && prog.mode === 'test') { EX = prog; resumeExam(); return; }
   deepLink();
